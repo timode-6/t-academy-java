@@ -12,6 +12,7 @@ public final class GameSession {
 
     private GameStatus status = GameStatus.IN_PROGRESS;
 
+    /** Создаётся только через {@link Game#startGame}: снаружи пакета собрать сессию в обход правил нельзя. */
     GameSession(String answer, int maxAttempts) {
         this.answer = Objects.requireNonNull(answer, "answer");
         if (maxAttempts <= 0) {
