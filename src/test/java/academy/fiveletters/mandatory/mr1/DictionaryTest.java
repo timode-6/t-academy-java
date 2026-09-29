@@ -1,8 +1,11 @@
 package academy.fiveletters.mandatory.mr1;
 
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import org.junit.jupiter.api.Disabled;
+import academy.fiveletters.game.Dictionary;
+import academy.fiveletters.game.DictionaryLoader;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -10,24 +13,34 @@ import org.junit.jupiter.api.Test;
 @DisplayName("MR1. Словарь")
 class DictionaryTest {
 
+    private static final int MINIMUM_WORDS = 50;
+    private static final int WORD_LENGTH = 5;
+
     @Test
-    @Disabled("MR1: реализуй тест и удали эту строку")
     @DisplayName("Словарь содержит не меньше 50 слов")
     void dictionaryContainsAtLeastFiftyWords() {
-        fail("Тест не реализован");
+        var dictionary = DictionaryLoader.loadDefault();
+
+        assertThat(dictionary.size())
+                .as("В словаре должно быть не меньше %d слов", MINIMUM_WORDS)
+                .isGreaterThanOrEqualTo(MINIMUM_WORDS);
     }
 
     @Test
-    @Disabled("MR1: реализуй тест и удали эту строку")
     @DisplayName("Все слова словаря состоят ровно из 5 букв")
     void allWordsAreExactlyFiveLettersLong() {
-        fail("Тест не реализован");
+        var dictionary = DictionaryLoader.loadDefault();
+
+        assertThat(dictionary.words())
+                .isNotEmpty()
+                .allSatisfy(word -> assertThat(word).hasSize(WORD_LENGTH));
     }
 
     @Test
-    @Disabled("MR1: реализуй тест и удали эту строку")
     @DisplayName("Пустой словарь приводит к ошибке, а не к запуску игры без слова")
     void emptyDictionaryIsRejected() {
-        fail("Тест не реализован");
+        assertThatThrownBy(() -> new Dictionary(List.of()))
+                .as("Словарь без слов нельзя создать: игру было бы не с чем начинать")
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }
