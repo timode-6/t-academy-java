@@ -11,10 +11,6 @@ public final class OutputFormat {
     private static final String PRESENT_SYMBOL = "🟡";
     private static final String ABSENT_SYMBOL = "❌";
 
-    private static final int HUNDRED = 100;
-    private static final int TEN = 10;
-    private static final int TEENS_FROM = 11;
-    private static final int TEENS_TO = 14;
     private static final int FEW_TO = 4;
 
     private OutputFormat() {}
@@ -58,17 +54,9 @@ public final class OutputFormat {
     }
 
     private static String attemptsWord(int count) {
-        int lastTwoDigits = count % HUNDRED;
-        if (lastTwoDigits >= TEENS_FROM && lastTwoDigits <= TEENS_TO) {
-            return "попыток";
-        }
-        int lastDigit = count % TEN;
-        if (lastDigit == 1) {
+        if (count == 1) {
             return "попытку";
         }
-        if (lastDigit >= 2 && lastDigit <= FEW_TO) {
-            return "попытки";
-        }
-        return "попыток";
+        return count >= 2 && count <= FEW_TO ? "попытки" : "попыток";
     }
 }
