@@ -1,8 +1,11 @@
 package academy.fiveletters;
 
+import academy.fiveletters.cli.CheckCommand;
+import academy.fiveletters.cli.ConsoleApp;
+import academy.fiveletters.game.Dictionary;
 import academy.fiveletters.game.DictionaryLoader;
-import academy.fiveletters.game.Game;
-import academy.fiveletters.game.GameSession;
+import java.nio.charset.StandardCharsets;
+import java.util.Scanner;
 import java.util.random.RandomGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,14 +24,18 @@ public final class Main {
     public static void main(String[] args) {
         LOG.debug("Аргументы запуска: {}", String.join(" ", args));
 
-        long seed = readSeed(args);
-        GameSession session = Game.startGame(DictionaryLoader.loadDefault(), DEFAULT_MAX_ATTEMPTS, seed);
+        if (args.length > 0 && CheckCommand.NAME.equals(args[0])) {
+            CheckCommand.run(args, System.out);
+            return;
+        }
 
-        System.out.println("«5 букв»");
-        System.out.println("seed: " + seed + "  (повторный запуск с этим seed загадает то же слово)");
-        System.out.println("Попыток: " + session.maxAttempts());
-        System.out.println("Статус: " + session.status());
-        System.out.println("Слово загадано. Ввод попыток появится в MR3.");
+        long seed = readSeed(args);
+        Dictionary dictionary = DictionaryLoader.loadDefault();
+        System.out.println("«5 букв». seed: " + seed);
+
+        try (Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8)) {
+            new ConsoleApp(dictionary, DEFAULT_MAX_ATTEMPTS, seed, scanner, System.out).run();
+        }
     }
 
     private static long readSeed(String[] args) {
