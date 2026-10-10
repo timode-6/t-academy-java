@@ -9,8 +9,7 @@ import java.util.Objects;
  * Неизменяемое поле. Клетка хранит номинал плитки, {@value #EMPTY} означает пустую клетку — номиналы всегда
  * положительны, так что ноль ни с чем не путается.
  *
- * <p>Текстовое представление совпадает с форматом обязательных тестов MR2: клетки в строке разделены запятой, пустая
- * клетка — точка.
+ * <p>Текстовое представление: клетки в строке разделены запятой, пустая клетка — точка.
  */
 public final class Board {
 
@@ -34,39 +33,7 @@ public final class Board {
         if (size <= 0) {
             throw new IllegalArgumentException("Размер поля должен быть положительным, получено " + size);
         }
-        return new Board(size, new int[size * size]);
-    }
-
-    /**
-     * Разбирает поле из текста вида {@code "1,1,.,."}, строки разделены переводом строки. Обратна {@link #toText()}.
-     */
-    public static Board parse(String text) {
-        Objects.requireNonNull(text, "text");
-        String[] rows = text.strip().split(ROW_SEPARATOR);
-        int size = rows.length;
-        int[] cells = new int[size * size];
-        for (int row = 0; row < size; row++) {
-            String[] values = rows[row].strip().split(CELL_SEPARATOR);
-            if (values.length != size) {
-                throw new IllegalArgumentException(
-                        "Строка " + row + " содержит " + values.length + " клеток вместо " + size);
-            }
-            for (int col = 0; col < size; col++) {
-                cells[row * size + col] = parseCell(values[col].strip());
-            }
-        }
-        return new Board(size, cells);
-    }
-
-    private static int parseCell(String value) {
-        if (EMPTY_CELL.equals(value)) {
-            return EMPTY;
-        }
-        int cashback = Integer.parseInt(value);
-        if (cashback <= 0) {
-            throw new IllegalArgumentException("Номинал плитки должен быть положительным, получено " + cashback);
-        }
-        return cashback;
+        return new Board(size, new int[Math.multiplyExact(size, size)]);
     }
 
     /** Длина стороны поля. */
@@ -77,12 +44,7 @@ public final class Board {
     /** Номинал плитки в клетке или {@value #EMPTY}, если клетка пуста. */
     public int tileAt(int row, int col) {
         requireInBounds(row, col);
-        return cells[row * size + col];
-    }
-
-    /** Пуста ли клетка. */
-    public boolean isEmpty(int row, int col) {
-        return tileAt(row, col) == EMPTY;
+        return cells[index(row, col, size)];
     }
 
     /** Новое поле с плиткой в указанной клетке. Исходное поле не меняется. */
@@ -92,7 +54,7 @@ public final class Board {
             throw new IllegalArgumentException("Номинал плитки не может быть отрицательным, получено " + cashback);
         }
         int[] copy = cells.clone();
-        copy[row * size + col] = cashback;
+        copy[index(row, col, size)] = cashback;
         return new Board(size, copy);
     }
 
@@ -101,30 +63,12 @@ public final class Board {
         List<Cell> result = new ArrayList<>();
         for (int row = 0; row < size; row++) {
             for (int col = 0; col < size; col++) {
-                if (cells[row * size + col] == EMPTY) {
+                if (cells[index(row, col, size)] == EMPTY) {
                     result.add(new Cell(row, col));
                 }
             }
         }
         return List.copyOf(result);
-    }
-
-    /** Максимальный номинал на поле или {@value #EMPTY}, если поле пусто. */
-    public int maxTile() {
-        int max = EMPTY;
-        for (int cell : cells) {
-            max = Math.max(max, cell);
-        }
-        return max;
-    }
-
-    /** Сумма номиналов всех плиток. Сдвиг её не меняет, слияние — удваивает слитую пару. */
-    public long tileSum() {
-        long sum = 0;
-        for (int cell : cells) {
-            sum += cell;
-        }
-        return sum;
     }
 
     /** Текстовое представление поля. */
@@ -138,11 +82,16 @@ public final class Board {
                 if (col > 0) {
                     text.append(CELL_SEPARATOR);
                 }
-                int cell = cells[row * size + col];
+                int cell = cells[index(row, col, size)];
                 text.append(cell == EMPTY ? EMPTY_CELL : Integer.toString(cell));
             }
         }
         return text.toString();
+    }
+
+    /** Позиция клетки в плоском массиве */
+    private static int index(int row, int col, int size) {
+        return row * size + col;
     }
 
     private void requireInBounds(int row, int col) {

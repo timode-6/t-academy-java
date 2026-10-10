@@ -15,13 +15,21 @@ public record CampaignConfig(
         int maxRewardCashback,
         BigDecimal maxRewardAllowedRate) {
 
-    public CampaignConfig {
-        Objects.requireNonNull(spawnRules, "spawnRules");
-        Objects.requireNonNull(rewardTable, "rewardTable");
-        Objects.requireNonNull(maxRewardAllowedRate, "maxRewardAllowedRate");
+    /* На поле менее двух клеток слияние невозможно впринципе */
+    public static final int MIN_BOARD_SIZE = 2;
+    /* Максимальный размер поля  */
+    public static final int MAX_BOARD_SIZE = 16;
 
-        if (boardSize <= 0) {
-            throw new IllegalArgumentException("Размер поля должен быть положительным, получено " + boardSize);
+    public CampaignConfig {
+        Objects.requireNonNull(spawnRules, "В конфиге нет правил появления плиток spawnRules");
+        Objects.requireNonNull(rewardTable, "В конфиге нет таблицы наград rewardTable");
+        Objects.requireNonNull(maxRewardAllowedRate, "В конфиге нет допустимой доли игроков с максимальной наградой");
+
+        if (boardSize < MIN_BOARD_SIZE) {
+            throw new IllegalArgumentException("Размер поля должен быть не меньше " + MIN_BOARD_SIZE);
+        }
+        if (boardSize > MAX_BOARD_SIZE) {
+            throw new IllegalArgumentException("Размер поля должен быть не больше " + MAX_BOARD_SIZE);
         }
         if (movesLimit <= 0) {
             throw new IllegalArgumentException("movesLimit должен быть положительным, получено " + movesLimit);

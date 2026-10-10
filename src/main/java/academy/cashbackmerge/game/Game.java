@@ -14,32 +14,17 @@ public final class Game {
     private final TileSpawner spawner;
 
     public Game(CampaignConfig config) {
-        this.config = Objects.requireNonNull(config, "config");
+        this.config = Objects.requireNonNull(config, "Игру нельзя создать без конфига кампании");
         this.spawner = new TileSpawner(config.spawnRules());
     }
 
-    /** Начальное состояние по seed. Одинаковый конфиг и seed дают одинаковое поле */
+    /** Начальное состояние от переданного генератора, им же дальше ставятся плитки после ходов */
     public GameState newGame(long seed) {
-        return newGame(new Random(seed));
-    }
-
-    /** Начальное состояние от переданного генератора - им же дальше ставятся плитки после ходов */
-    public GameState newGame(Random random) {
-        Objects.requireNonNull(random, "random");
+        Random random = new Random(seed);
         Board board = Board.empty(config.boardSize());
         for (int i = 0; i < INITIAL_TILES; i++) {
             board = spawner.spawnInto(board, random);
         }
         return GameState.initial(board, config.movesLimit());
-    }
-
-    /** Конфигурация кампании, по которой играется партия */
-    public CampaignConfig config() {
-        return config;
-    }
-
-    /** Генератор новых плиток */
-    public TileSpawner spawner() {
-        return spawner;
     }
 }

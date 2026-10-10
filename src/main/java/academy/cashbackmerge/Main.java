@@ -1,11 +1,10 @@
 package academy.cashbackmerge;
 
-import academy.cashbackmerge.config.CampaignConfig;
 import academy.cashbackmerge.config.ConfigLoader;
 import academy.cashbackmerge.game.Game;
 import academy.cashbackmerge.game.GameState;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
-import java.util.Optional;
 import java.util.random.RandomGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,49 +12,59 @@ import org.slf4j.LoggerFactory;
 /** Точка входа в Cashback Merge. */
 public final class Main {
 
+    static final int EXIT_FAILURE = 2;
+
     private static final Logger LOG = LoggerFactory.getLogger(Main.class);
 
-    private static final String CONFIG_OPTION = "--config";
-    private static final String SEED_OPTION = "--seed";
     private static final String DEFAULT_CONFIG = "config/campaign.example.json";
 
     private Main() {}
 
     public static void main(String[] args) {
         LOG.debug("Аргументы запуска: {}", String.join(" ", args));
-
-        Path configPath = Path.of(option(args, CONFIG_OPTION).orElse(DEFAULT_CONFIG));
-        long seed = seed(args);
-
-        CampaignConfig config = ConfigLoader.load(configPath);
-        GameState state = new Game(config).newGame(seed);
-
-        System.out.println("Конфиг: " + configPath);
-        System.out.println("seed: " + seed);
-        System.out.println("Ходов: " + state.movesLimit());
-        System.out.println();
-        System.out.println(state.board().toText());
-    }
-
-    /** seed из аргументов или новый, если не задан: тогда он печатается, чтобы партию можно было повторить. */
-    private static long seed(String[] args) {
-        Optional<String> value = option(args, SEED_OPTION);
-        if (value.isEmpty()) {
-            return RandomGenerator.getDefault().nextLong();
-        }
         try {
-            return Long.parseLong(value.get());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Не удалось разобрать seed: " + value.get(), e);
+            run(args);
+        } catch (IllegalArgumentException | UncheckedIOException e) {
+            // одна понятная строка вместо стектрейса.
+            System.err.println("Ошибка: " + e.getMessage());
+            System.exit(EXIT_FAILURE);
         }
     }
 
-    private static Optional<String> option(String[] args, String name) {
-        for (int i = 0; i < args.length - 1; i++) {
-            if (name.equals(args[i])) {
-                return Optional.of(args[i + 1]);
+    private static void run(String[] args) {
+        Path configPath = Path.of(DEFAULT_CONFIG);
+        long seed = RandomGenerator.getDefault().nextLong();
+        for (int i = 0; i < args.length; i += 2) {
+            switch (args[i]) {
+                case "--config" -> configPath = Path.of(valueAfter(args, i));
+                case "--seed" -> seed = parseSeed(valueAfter(args, i));
+                default ->
+                    throw new IllegalArgumentException("Неизвестный аргумент: " + args[i]
+                            + ". Поддерживаются --config <путь> и --seed <целое число>");
             }
         }
-        return Optional.empty();
+
+        GameState state = new Game(ConfigLoader.load(configPath)).newGame(seed);
+
+        System.out.println("Конфиг: " + configPath);
+        System.out.println("seed: " + seed + "  (повторный запуск с этим seed даст то же поле)");
+        System.out.println("Ходов: " + state.movesLimit());
+        System.out.println();
+        System.out.println(BoardView.render(state.board()));
+    }
+
+    private static String valueAfter(String[] args, int flagIndex) {
+        if (flagIndex + 1 == args.length) {
+            throw new IllegalArgumentException("После " + args[flagIndex] + " нужно значение");
+        }
+        return args[flagIndex + 1];
+    }
+
+    private static long parseSeed(String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("seed должен быть целым числом, получено: " + value, e);
+        }
     }
 }

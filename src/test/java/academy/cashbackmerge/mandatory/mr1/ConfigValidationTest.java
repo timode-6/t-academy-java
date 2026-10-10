@@ -44,12 +44,13 @@ class ConfigValidationTest {
     @Test
     @DisplayName("Сумма вероятностей spawn-правил не равна 1 — конфиг отклоняется")
     void probabilitiesNotSummingToOneAreRejected() {
-        List<SpawnRule> broken =
-                List.of(new SpawnRule(1, new BigDecimal("0.85")), new SpawnRule(2, new BigDecimal("0.20")));
+        List<SpawnRule> belowOne =
+                List.of(new SpawnRule(1, new BigDecimal("0.85")), new SpawnRule(2, new BigDecimal("0.10")));
 
-        assertThatThrownBy(() -> config(100, broken))
+        assertThatThrownBy(() -> config(100, belowOne))
+                .as("сумма меньше единицы тоже не равна 1")
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("1.05");
+                .hasMessageContaining("0.95");
     }
 
     @Test
