@@ -27,4 +27,23 @@ public final class Game {
         }
         return GameState.initial(board, config.movesLimit());
     }
+
+    /**
+     * Ход в направлении direction. Если ничего не сдвинулось и не слилось, значит состояние прежнее, ход не потратится
+     * и плитка не появится
+     */
+    public MoveResult applyMove(GameState state, Direction direction, Random random) {
+        Objects.requireNonNull(state, "Нельзя сделать ход: не передано состояние партии");
+        Objects.requireNonNull(random, "Новую плитку не поставить без генератора случайных чисел");
+        if (state.isFinished()) {
+            throw new IllegalStateException("Партия закончена: лимит ходов " + state.movesLimit() + " исчерпан");
+        }
+
+        MoveEngine.BoardShift shift = MoveEngine.apply(state.board(), direction);
+        if (shift.board().equals(state.board())) {
+            return new MoveResult(state, false);
+        }
+        Board withNewTile = spawner.spawnInto(shift.board(), random);
+        return new MoveResult(state.afterMove(withNewTile, shift.gainedScore()), true);
+    }
 }
