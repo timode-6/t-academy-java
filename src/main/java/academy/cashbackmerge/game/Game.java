@@ -1,0 +1,30 @@
+package academy.cashbackmerge.game;
+
+import academy.cashbackmerge.config.CampaignConfig;
+import java.util.Objects;
+import java.util.Random;
+
+/** Правила игры. Состояние неизменяемо и живёт в {@link GameState} */
+public final class Game {
+
+    /** Сколько плиток стоит на поле в начале партии. Задание число не фиксирует */
+    public static final int INITIAL_TILES = 2;
+
+    private final CampaignConfig config;
+    private final TileSpawner spawner;
+
+    public Game(CampaignConfig config) {
+        this.config = Objects.requireNonNull(config, "Игру нельзя создать без конфига кампании");
+        this.spawner = new TileSpawner(config.spawnRules());
+    }
+
+    /** Начальное состояние от переданного генератора, им же дальше ставятся плитки после ходов */
+    public GameState newGame(long seed) {
+        Random random = new Random(seed);
+        Board board = Board.empty(config.boardSize());
+        for (int i = 0; i < INITIAL_TILES; i++) {
+            board = spawner.spawnInto(board, random);
+        }
+        return GameState.initial(board, config.movesLimit());
+    }
+}
