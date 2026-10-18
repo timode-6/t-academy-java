@@ -8,6 +8,7 @@ import academy.cashbackmerge.config.SpawnRule;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +44,7 @@ class GameTest {
     @Test
     @DisplayName("Новая партия: поле и лимит из конфига, стартовые плитки из spawn-правил, счёт нулевой")
     void newGameFollowsConfig() {
-        GameState state = game(5, 30).newGame(SEED);
+        GameState state = game(5, 30).newGame(new Random(SEED));
 
         assertThat(state.board().size()).isEqualTo(5);
         assertThat(state.movesLimit()).isEqualTo(30);
@@ -58,8 +59,8 @@ class GameTest {
     @Test
     @DisplayName("Крайние допустимые размеры поля дают рабочую партию")
     void boardSizeLimitsGiveWorkingGame() {
-        GameState smallest = game(CampaignConfig.MIN_BOARD_SIZE, 30).newGame(SEED);
-        GameState largest = game(CampaignConfig.MAX_BOARD_SIZE, 30).newGame(SEED);
+        GameState smallest = game(CampaignConfig.MIN_BOARD_SIZE, 30).newGame(new Random(SEED));
+        GameState largest = game(CampaignConfig.MAX_BOARD_SIZE, 30).newGame(new Random(SEED));
 
         assertThat(tiles(smallest.board())).hasSize(Game.INITIAL_TILES);
         assertThat(tiles(largest.board())).hasSize(Game.INITIAL_TILES);

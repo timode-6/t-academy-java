@@ -6,6 +6,7 @@ import academy.cashbackmerge.game.Board;
 import academy.cashbackmerge.game.Direction;
 import academy.cashbackmerge.game.MoveEngine;
 import academy.cashbackmerge.support.Boards;
+import java.util.Collections;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,7 +18,7 @@ class MergeRulesTest {
 
     private static Board boardWithFirstRow(String row) {
         int size = row.split(",").length;
-        String emptyRow = ",.".repeat(size).substring(1);
+        String emptyRow = String.join(",", Collections.nCopies(size, "."));
         return Boards.parse(row + ("\n" + emptyRow).repeat(size - 1));
     }
 

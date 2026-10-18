@@ -19,8 +19,8 @@ public final class Game {
     }
 
     /** Начальное состояние от переданного генератора, им же дальше ставятся плитки после ходов */
-    public GameState newGame(long seed) {
-        Random random = new Random(seed);
+    public GameState newGame(Random random) {
+        Objects.requireNonNull(random, "Стартовые плитки не поставить без генератора случайных чисел");
         Board board = Board.empty(config.boardSize());
         for (int i = 0; i < INITIAL_TILES; i++) {
             board = spawner.spawnInto(board, random);

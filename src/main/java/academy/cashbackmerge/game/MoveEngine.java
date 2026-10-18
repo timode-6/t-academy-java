@@ -15,14 +15,15 @@ public final class MoveEngine {
         Objects.requireNonNull(board, "Нельзя сделать ход: не передано поле");
         Objects.requireNonNull(direction, "Нельзя сделать ход: не указано направление");
 
-        Board result = board;
+        int size = board.size();
+        int[] cells = new int[size * size];
         long gainedScore = 0;
-        for (int line = 0; line < board.size(); line++) {
-            int[] collapsed = new int[board.size()];
+        for (int line = 0; line < size; line++) {
+            int[] collapsed = new int[size];
             gainedScore += collapseLine(readLine(board, direction, line), collapsed);
-            result = writeLine(result, direction, line, collapsed);
+            writeLine(cells, size, direction, line, collapsed);
         }
-        return new BoardShift(result, gainedScore);
+        return new BoardShift(Board.ofCells(size, cells), gainedScore);
     }
 
     /** Линия поля в порядке движения: первой идёт клетка у края, к которому всё сдвигается */
@@ -35,13 +36,11 @@ public final class MoveEngine {
         return values;
     }
 
-    private static Board writeLine(Board board, Direction direction, int line, int[] values) {
-        Board result = board;
-        for (int position = 0; position < values.length; position++) {
-            Cell cell = cellAt(direction, board.size(), line, position);
-            result = result.withTile(cell.row(), cell.col(), values[position]);
+    private static void writeLine(int[] cells, int size, Direction direction, int line, int[] values) {
+        for (int position = 0; position < size; position++) {
+            Cell cell = cellAt(direction, size, line, position);
+            cells[Board.index(cell.row(), cell.col(), size)] = values[position];
         }
-        return result;
     }
 
     /** Клетка поля на месте position в линии line */

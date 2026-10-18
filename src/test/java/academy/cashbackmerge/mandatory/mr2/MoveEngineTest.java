@@ -90,7 +90,7 @@ class MoveEngineTest {
     @DisplayName("После N валидных ходов игра завершена")
     void gameEndsAfterMovesLimit() {
         Random random = new Random(SEED);
-        GameState state = GAME.newGame(SEED);
+        GameState state = GAME.newGame(random);
 
         for (int move = 0; move < MOVES_LIMIT; move++) {
             assertThat(state.isFinished()).as("сделано ходов: %d", move).isFalse();
