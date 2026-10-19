@@ -54,4 +54,24 @@ class GameStateTest {
     void negativeScoreIsRejected() {
         assertThatThrownBy(() -> new GameState(BOARD, 10, 0, -1)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("После хода: поле новое, ход засчитан, счёт вырос на очки за слияния")
+    void afterMoveCountsMoveAndScore() {
+        Board moved = BOARD.withTile(0, 0, 2);
+
+        GameState next = new GameState(BOARD, 10, 3, 5).afterMove(moved, 4);
+
+        assertThat(next.board()).isEqualTo(moved);
+        assertThat(next.movesLimit()).isEqualTo(10);
+        assertThat(next.movesUsed()).isEqualTo(4);
+        assertThat(next.score()).isEqualTo(9);
+    }
+
+    @Test
+    @DisplayName("Партия закончена ровно тогда, когда сделаны все ходы лимита")
+    void finishedExactlyAtMovesLimit() {
+        assertThat(new GameState(BOARD, 10, 9, 0).isFinished()).isFalse();
+        assertThat(new GameState(BOARD, 10, 10, 0).isFinished()).isTrue();
+    }
 }

@@ -22,4 +22,14 @@ public record GameState(Board board, int movesLimit, int movesUsed, long score) 
     public static GameState initial(Board board, int movesLimit) {
         return new GameState(board, movesLimit, 0, 0);
     }
+
+    /** Партия закончена, когда произведены все ходы лимита */
+    public boolean isFinished() {
+        return movesUsed == movesLimit;
+    }
+
+    /** Состояние после валидного хода */
+    public GameState afterMove(Board newBoard, long gainedScore) {
+        return new GameState(newBoard, movesLimit, movesUsed + 1, score + gainedScore);
+    }
 }

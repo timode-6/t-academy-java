@@ -71,6 +71,11 @@ public final class Board {
         return List.copyOf(result);
     }
 
+    /** Поле из готового массива клеток без копирования */
+    static Board ofCells(int size, int[] cells) {
+        return new Board(size, cells);
+    }
+
     /** Текстовое представление поля. */
     public String toText() {
         StringBuilder text = new StringBuilder();
@@ -90,7 +95,7 @@ public final class Board {
     }
 
     /** Позиция клетки в плоском массиве */
-    private static int index(int row, int col, int size) {
+    static int index(int row, int col, int size) {
         return row * size + col;
     }
 

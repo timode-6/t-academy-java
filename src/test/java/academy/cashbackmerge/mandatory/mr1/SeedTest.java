@@ -9,6 +9,7 @@ import academy.cashbackmerge.game.Game;
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -37,13 +38,13 @@ class SeedTest {
     void sameConfigAndSeedProduceSameInitialBoard() {
         Game game = game();
 
-        assertThat(game.newGame(FIXED_SEED).board())
+        assertThat(game.newGame(new Random(FIXED_SEED)).board())
                 .as("один и тот же seed обязан давать одно и то же поле")
-                .isEqualTo(game.newGame(FIXED_SEED).board());
+                .isEqualTo(game.newGame(new Random(FIXED_SEED)).board());
 
         Set<String> boards = new HashSet<>();
         for (long seed = 0; seed < SEEDS_TO_TRY; seed++) {
-            boards.add(game.newGame(seed).board().toText());
+            boards.add(game.newGame(new Random(seed)).board().toText());
         }
         assertThat(boards)
                 .as("%d разных seed'ов дали одно и то же поле — seed до выбора клеток не доходит", SEEDS_TO_TRY)

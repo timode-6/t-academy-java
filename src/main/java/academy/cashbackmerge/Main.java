@@ -5,6 +5,7 @@ import academy.cashbackmerge.game.Game;
 import academy.cashbackmerge.game.GameState;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.Random;
 import java.util.random.RandomGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,7 +45,7 @@ public final class Main {
             }
         }
 
-        GameState state = new Game(ConfigLoader.load(configPath)).newGame(seed);
+        GameState state = new Game(ConfigLoader.load(configPath)).newGame(new Random(seed));
 
         System.out.println("Конфиг: " + configPath);
         System.out.println("seed: " + seed + "  (повторный запуск с этим seed даст то же поле)");
