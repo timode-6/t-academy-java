@@ -27,4 +27,37 @@ class MainTest {
         assertThat(result.stderr()).as("%s", result).contains("movesLimit").doesNotContain("Exception");
         assertThat(result.stdout()).as("при ошибке поле не печатается").isEmpty();
     }
+
+    @Test
+    @DisplayName("simulate пишет отчёт в --output и печатает статус")
+    void simulateWritesReport(@TempDir Path directory) throws IOException {
+        Path report = directory.resolve("report.md");
+
+        CliRunner.Result result =
+                CliRunner.run("simulate", "--players", "50", "--seed", "42", "--output", report.toString());
+
+        assertThat(result.exitCode()).as("%s", result).isZero();
+        assertThat(result.stdout()).as("%s", result).contains("статус");
+        assertThat(Files.readString(report))
+                .contains("# Отчёт симуляции", "| Игроков | 50 |", "| Seed | 42 |")
+                .contains("| Стратегия | random |", "| Статус |");
+    }
+
+    @Test
+    @DisplayName("simulate без --output печатает отчёт в консоль")
+    void simulatePrintsReportWithoutOutput() {
+        CliRunner.Result result = CliRunner.run("simulate", "--players", "20", "--seed", "7");
+
+        assertThat(result.exitCode()).as("%s", result).isZero();
+        assertThat(result.stdout()).as("%s", result).contains("| Игроков | 20 |", "| Seed | 7 |");
+    }
+
+    @Test
+    @DisplayName("Понятная ошибка и код возврата 2, если неизвестная стратегия")
+    void unknownStrategyIsRejected() {
+        CliRunner.Result result = CliRunner.run("simulate", "--strategy", "smart");
+
+        assertThat(result.exitCode()).as("%s", result).isEqualTo(Main.EXIT_FAILURE);
+        assertThat(result.stderr()).as("%s", result).contains("smart").doesNotContain("Exception");
+    }
 }

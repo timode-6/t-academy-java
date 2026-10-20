@@ -1,5 +1,7 @@
 package academy.cashbackmerge.game;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /** Сдвиг и слияние плиток */
@@ -24,6 +26,18 @@ public final class MoveEngine {
             writeLine(cells, size, direction, line, collapsed);
         }
         return new BoardShift(Board.ofCells(size, cells), gainedScore);
+    }
+
+    /** Направления, в которые ход что-то сдвинет или сольёт */
+    public static List<Direction> validMoves(Board board) {
+        Objects.requireNonNull(board, "Нельзя искать ходы: не передано поле");
+        List<Direction> moves = new ArrayList<>();
+        for (Direction direction : Direction.values()) {
+            if (!apply(board, direction).board().equals(board)) {
+                moves.add(direction);
+            }
+        }
+        return List.copyOf(moves);
     }
 
     /** Линия поля в порядке движения: первой идёт клетка у края, к которому всё сдвигается */

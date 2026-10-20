@@ -76,6 +76,15 @@ public final class Board {
         return new Board(size, cells);
     }
 
+    /** Номинал самой большой плитки, на пустом поле {@value #EMPTY} */
+    public int maxTile() {
+        int max = EMPTY;
+        for (int cell : cells) {
+            max = Math.max(max, cell);
+        }
+        return max;
+    }
+
     /** Текстовое представление поля. */
     public String toText() {
         StringBuilder text = new StringBuilder();

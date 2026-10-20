@@ -51,6 +51,19 @@ public record CampaignConfig(
         rewardTable = List.copyOf(rewardTable);
     }
 
+    /** Награда за партию по максимальной плитке, берётся старший tier, до которого плитка дотянулась */
+    public long rewardFor(int maxTile) {
+        int reachedTier = 0;
+        long reward = 0;
+        for (RewardTier tier : rewardTable) {
+            if (tier.cashback() <= maxTile && tier.cashback() > reachedTier) {
+                reachedTier = tier.cashback();
+                reward = tier.reward();
+            }
+        }
+        return reward;
+    }
+
     private static void requireDistinctSpawnCashbacks(List<SpawnRule> rules) {
         Set<Integer> seen = new HashSet<>();
         for (SpawnRule rule : rules) {
