@@ -14,6 +14,10 @@ public final class ReportView {
 
         table(text, "Параметр", "Значение");
         row(text, "Игроков", report.players());
+        row(
+                text,
+                "Размер поля",
+                report.config().boardSize() + "x" + report.config().boardSize());
         row(text, "Лимит ходов", report.config().movesLimit());
         row(text, "Seed", report.seed());
         row(text, "Стратегия", report.strategy().name().toLowerCase(Locale.ROOT));
