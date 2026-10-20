@@ -4,6 +4,7 @@ import academy.cashbackmerge.config.CampaignConfig;
 import academy.cashbackmerge.config.ConfigLoader;
 import academy.cashbackmerge.game.Game;
 import academy.cashbackmerge.game.GameState;
+import academy.cashbackmerge.simulation.HtmlReportView;
 import academy.cashbackmerge.simulation.ReportView;
 import academy.cashbackmerge.simulation.Simulation;
 import academy.cashbackmerge.simulation.SimulationReport;
@@ -14,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.random.RandomGenerator;
@@ -74,15 +76,19 @@ public final class Main {
 
         SimulationReport report =
                 new SimulationReport(config, strategy, seed, Simulation.run(config, strategy, players, seed));
-        String markdown = ReportView.render(report);
-
         String output = options.get("--output");
         if (output == null) {
-            System.out.print(markdown);
+            System.out.print(ReportView.render(report));
         } else {
-            write(Path.of(output), markdown);
+            write(Path.of(output), render(report, output));
             System.out.println("Отчёт записан в " + output + ", статус " + report.status());
         }
+    }
+
+    /** Формат отчёта по расширению файла */
+    private static String render(SimulationReport report, String output) {
+        boolean html = output.toLowerCase(Locale.ROOT).endsWith(".html");
+        return html ? HtmlReportView.render(report) : ReportView.render(report);
     }
 
     /** Пары «флаг значение», начиная с from. Неизвестный флаг — ошибка */

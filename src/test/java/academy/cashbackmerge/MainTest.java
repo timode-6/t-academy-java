@@ -60,4 +60,18 @@ class MainTest {
         assertThat(result.exitCode()).as("%s", result).isEqualTo(Main.EXIT_FAILURE);
         assertThat(result.stderr()).as("%s", result).contains("smart").doesNotContain("Exception");
     }
+
+    @Test
+    @DisplayName("simulate с --output в файл .html пишет HTML-отчёт")
+    void simulateWritesHtmlReport(@TempDir Path directory) throws IOException {
+        Path report = directory.resolve("report.html");
+
+        CliRunner.Result result =
+                CliRunner.run("simulate", "--players", "50", "--seed", "42", "--output", report.toString());
+
+        assertThat(result.exitCode()).as("%s", result).isZero();
+        assertThat(Files.readString(report))
+                .startsWith("<!DOCTYPE html>")
+                .contains("<tr><td>Игроков</td><td>50</td></tr>");
+    }
 }
