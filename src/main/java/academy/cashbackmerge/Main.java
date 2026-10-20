@@ -2,8 +2,10 @@ package academy.cashbackmerge;
 
 import academy.cashbackmerge.config.CampaignConfig;
 import academy.cashbackmerge.config.ConfigLoader;
+import academy.cashbackmerge.game.Direction;
 import academy.cashbackmerge.game.Game;
 import academy.cashbackmerge.game.GameState;
+import academy.cashbackmerge.game.Replay;
 import academy.cashbackmerge.simulation.HtmlReportView;
 import academy.cashbackmerge.simulation.ReportView;
 import academy.cashbackmerge.simulation.Simulation;
@@ -13,6 +15,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -33,20 +36,23 @@ public final class Main {
     private static final String DEFAULT_STRATEGY = "random";
     private static final String DEFAULT_PLAYERS = "10000";
     private static final String SIMULATE = "simulate";
+    private static final String REPLAY = "replay";
 
     private static final List<String> BOARD_FLAGS = List.of("--config", "--seed");
     private static final List<String> SIMULATE_FLAGS =
             List.of("--config", "--players", "--strategy", "--seed", "--output");
+    private static final List<String> REPLAY_FLAGS = List.of("--config", "--seed", "--moves");
 
     private Main() {}
 
     public static void main(String[] args) {
         LOG.debug("Аргументы запуска: {}", String.join(" ", args));
         try {
-            if (args.length > 0 && args[0].equals(SIMULATE)) {
-                simulate(options(args, 1, SIMULATE_FLAGS));
-            } else {
-                showStartBoard(options(args, 0, BOARD_FLAGS));
+            String command = args.length > 0 ? args[0] : "";
+            switch (command) {
+                case SIMULATE -> simulate(options(args, 1, SIMULATE_FLAGS));
+                case REPLAY -> replay(options(args, 1, REPLAY_FLAGS));
+                default -> showStartBoard(options(args, 0, BOARD_FLAGS));
             }
         } catch (IllegalArgumentException | UncheckedIOException e) {
             // одна понятная строка вместо стектрейса.
@@ -89,6 +95,40 @@ public final class Main {
     private static String render(SimulationReport report, String output) {
         boolean html = output.toLowerCase(Locale.ROOT).endsWith(".html");
         return html ? HtmlReportView.render(report) : ReportView.render(report);
+    }
+
+    /** Повторяет партию по seed и списку ходов: поле после каждого хода и итог */
+    private static void replay(Map<String, String> options) {
+        String moves = options.get("--moves");
+        if (moves == null || !options.containsKey("--seed")) {
+            throw new IllegalArgumentException(
+                    "Для replay нужны --seed и --moves, например: replay --seed 42 --moves left,up");
+        }
+        Path configPath = Path.of(options.getOrDefault("--config", DEFAULT_CONFIG));
+        CampaignConfig config = ConfigLoader.load(configPath);
+        long seed = seed(options);
+        Replay replay = Replay.of(new Game(config), seed, directions(moves));
+
+        System.out.println("Конфиг: " + configPath);
+        System.out.println("seed: " + seed);
+        System.out.print(ReplayView.render(replay, config));
+    }
+
+    private static List<Direction> directions(String moves) {
+        List<Direction> directions = new ArrayList<>();
+        for (String name : moves.split(",")) {
+            directions.add(direction(name.strip()));
+        }
+        return directions;
+    }
+
+    private static Direction direction(String name) {
+        for (Direction direction : Direction.values()) {
+            if (direction.name().equalsIgnoreCase(name)) {
+                return direction;
+            }
+        }
+        throw new IllegalArgumentException("Неизвестный ход: " + name + ". Есть up, down, left, right");
     }
 
     /** Пары «флаг значение», начиная с from. Неизвестный флаг — ошибка */
