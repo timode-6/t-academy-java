@@ -23,7 +23,10 @@
 ./gradlew run                       # стартовое поле партии со случайным seed
 ./gradlew run --args="--seed 42"    # одно и то же поле при каждом запуске
 ./gradlew run --args="simulate --config config/campaign.example.json --players 10000 --strategy random --seed 42 --output report.md"
-./gradlew check                     # тесты и линтеры — ровно то, что проверяет CI
+./gradlew run --args="simulate --seed 42 --output report.html"                 # тот же отчет в HTML
+./gradlew run --args="simulate --config config/campaign.3x3.json --seed 42"   # поле 3x3, отчет в консоль
+./gradlew run --args="replay --seed 42 --moves right,up,left"                  # повтор партии по seed и ходам
+./gradlew check                     # тесты и линтеры
 ```
 У `simulate` все флаги необязательные:
 
@@ -33,7 +36,9 @@
 | `--players` | `10000` |
 | `--strategy` | `random`, другой пока нет |
 | `--seed` | случайный, он печатается в отчете, чтобы запуск можно было повторить |
-| `--output` | без него отчет печатается в консоль |
+| `--output` | без него отчет печатается в консоль. Файл `.html` получает HTML-отчет, любой другой Markdown |
+
+ У `replay` обязательны `--seed` и `--moves`, ходы через запятую из `up`, `down`, `left`, `right`. Replay начинается с того же поля, что показывает `./gradlew run --args="--seed 42"`, так что можно смотреть поле и дописывать ходы по одному
 
 Нужен **JDK 25 или новее**. Gradle ставить не нужно — в проекте лежит `gradlew`,
 он скачает нужную версию сам.
@@ -66,6 +71,13 @@ MR3 - награды, симуляция, отчет
 + SimulationReport - распределения плиток и наград, score, доля игроков с максимальной наградой и статус
 + ReportView - отчет в Markdown
 + Main - подкоманда simulate
+
+Бонусы
+
++ Размер поля через конфиг - boardSize от 2 до 16, пример config/campaign.3x3.json
++ HtmlReportView - HTML-отчет с полосками распределений и шкалой бизнес-ограничения
++ Replay, ReplayView - replay партии по seed и списку ходов, поле после каждого хода
+
 ---
 ## Структура
 ```
@@ -84,9 +96,12 @@ src/main/java/academy/cashbackmerge
 │   ├── GameState.java
 │   ├── MoveEngine.java
 │   ├── MoveResult.java
+│   ├── Replay.java
 │   └── TileSpawner.java
 ├── Main.java
+├── ReplayView.java
 └── simulation
+    ├── HtmlReportView.java
     ├── PlayerResult.java
     ├── ReportView.java
     ├── Simulation.java
@@ -111,13 +126,23 @@ src/main/java/academy/cashbackmerge
 + Стратегия выбирает ход только из валидных. Если ходов нет, партия заканчивается раньше лимита
 + Вся симуляция идет от одного Random(seed), поэтому одинаковые конфиг, seed, стратегия и число игроков дают одинаковый отчет
 + Статус считается без деления, как k <= rate * n, а округленная доля нужна только для показа
-+ Отчет считает SimulationReport, а показывает ReportView, как Board и BoardView
++ Отчет считает SimulationReport, а показывает ReportView или HtmlReportView, как Board и BoardView
++ Формат отчета выбирается по расширению файла в --output: .html дает HTML, остальное Markdown
++ Replay работает, потому что невалидный ход не тратит случайность. Невалидный ход остается в replay с пометкой, а ходы сверх лимита считаются ошибкой
 
 ## Результат на примере конфига
 
-`simulate --players 10000 --seed 42` с `config/campaign.example.json` дает FAILED: максимальную награду получают 91.86% игроков при допустимых 20%. В таком виде кампания слишком щедрая
+`simulate --players 10000 --seed 42`:
 
-Это не гарантия, тк другой seed даст немножо другую долю, а настоящие игроки ходят лучше случайных, так что реальная доля скорее выше
+| Конфиг | Поле | Доля игроков с максимальной наградой | Статус |
+|---|---|---|---|
+| config/campaign.example.json | 4x4 | 0.9186 | FAILED |
+| config/campaign.3x3.json | 3x3 | 0.0930 | OK |
+
+На поле 4x4 максимальную награду получают почти все, так что кампания в таком виде слишком щедрая. На 3x3 все партии упираются в заполненное поле раньше лимита, в среднем через 30 ходов, и до 32% доходит около 9% игроков
+
+Это не гарантия, тк другой seed даст немного другую долю, а настоящие игроки ходят лучше случайных, так что реальная доля скорее выше
+
 ## Где что лежит
 
 | Файл | О чём |
