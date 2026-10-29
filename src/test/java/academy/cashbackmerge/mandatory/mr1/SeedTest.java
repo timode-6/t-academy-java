@@ -6,12 +6,15 @@ import academy.cashbackmerge.config.CampaignConfig;
 import academy.cashbackmerge.config.RewardTier;
 import academy.cashbackmerge.config.SpawnRule;
 import academy.cashbackmerge.game.Game;
+import academy.cashbackmerge.simulation.ReportView;
+import academy.cashbackmerge.simulation.Simulation;
+import academy.cashbackmerge.simulation.SimulationReport;
+import academy.cashbackmerge.simulation.Strategy;
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,16 +24,27 @@ class SeedTest {
 
     private static final long FIXED_SEED = 42L;
     private static final int SEEDS_TO_TRY = 20;
+    private static final int PLAYERS = 200;
 
-    private static Game game() {
-        CampaignConfig config = new CampaignConfig(
+    private static CampaignConfig config() {
+        return new CampaignConfig(
                 4,
                 100,
                 List.of(new SpawnRule(1, new BigDecimal("0.85")), new SpawnRule(2, new BigDecimal("0.15"))),
                 List.of(new RewardTier(2, 0), new RewardTier(32, 2000)),
                 32,
                 new BigDecimal("0.20"));
-        return new Game(config);
+    }
+
+    private static Game game() {
+        return new Game(config());
+    }
+
+    /* Md-отчёт симуляции, который увидит человек */
+    private static String simulationReport(long seed) {
+        CampaignConfig config = config();
+        return ReportView.render(new SimulationReport(
+                config, Strategy.RANDOM, seed, Simulation.run(config, Strategy.RANDOM, PLAYERS, seed)));
     }
 
     @Test
@@ -52,9 +66,10 @@ class SeedTest {
     }
 
     @Test
-    @Disabled("MR3: реализуй тест и удали эту строку")
     @DisplayName("Одинаковый конфиг, seed и стратегия дают одинаковый отчёт симуляции")
     void sameInputsProduceSameSimulationReport() {
-        org.junit.jupiter.api.Assertions.fail("Тест не реализован");
+        assertThat(simulationReport(FIXED_SEED))
+                .as("два запуска с одними входными данными")
+                .isEqualTo(simulationReport(FIXED_SEED));
     }
 }
