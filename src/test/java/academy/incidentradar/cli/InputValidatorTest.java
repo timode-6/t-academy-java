@@ -1,0 +1,113 @@
+package academy.incidentradar.cli;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class InputValidatorTest {
+
+    private final InputValidator validator = new InputValidator();
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void equalDatesAreRejected() {
+        LocalDate date = LocalDate.of(2025, 1, 1);
+
+        var result = validator.validate("https://example.com", OutputFormat.MARKDOWN, null, date, date);
+
+        assertTrue(result.isPresent());
+        assertEquals("Параметр --from должен указывать на дату раньше, чем --to.", result.get());
+    }
+
+    @Test
+    void earlierFromDateIsAccepted() {
+        var result = validator.validate(
+                "https://example.com", OutputFormat.MARKDOWN, null, LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 2));
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void laterFromDateIsRejected() {
+        var result = validator.validate(
+                "https://example.com", OutputFormat.MARKDOWN, null, LocalDate.of(2025, 1, 2), LocalDate.of(2025, 1, 1));
+
+        assertEquals("Параметр --from должен указывать на дату раньше, чем --to.", result.orElseThrow());
+    }
+
+    @Test
+    void markdownOutputAcceptsMdExtension() {
+        var result = validator.validate("https://example.com", OutputFormat.MARKDOWN, Path.of("report.md"), null, null);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void jsonOutputAcceptsJsonExtension() {
+        var result = validator.validate("https://example.com", OutputFormat.JSON, Path.of("report.json"), null, null);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void markdownOutputRejectsJsonExtension() {
+        var result =
+                validator.validate("https://example.com", OutputFormat.MARKDOWN, Path.of("report.json"), null, null);
+
+        assertEquals("Путь для сохранения должен иметь расширение .md для формата MARKDOWN.", result.orElseThrow());
+    }
+
+    @Test
+    void unsupportedInputExtensionIsRejected() throws IOException {
+        Path inputFile = tempDir.resolve("access.csv");
+        Files.createFile(inputFile);
+
+        var result = validator.validate(inputFile.toString(), OutputFormat.MARKDOWN, null, null, null);
+
+        assertEquals("Входной файл должен иметь расширение .log или .txt: " + inputFile, result.orElseThrow());
+    }
+
+    @Test
+    void existingLogFileIsAccepted() throws IOException {
+        Path logFile = tempDir.resolve("access.log");
+        Files.createFile(logFile);
+
+        var result = validator.validate(logFile.toString(), OutputFormat.MARKDOWN, null, null, null);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void missingInputFileIsRejected() {
+        Path missingFile = tempDir.resolve("missing.log");
+
+        var result = validator.validate(missingFile.toString(), OutputFormat.MARKDOWN, null, null, null);
+
+        assertEquals("Входной файл не существует: " + missingFile, result.orElseThrow());
+    }
+
+    @Test
+    void existingTxtFileIsAccepted() throws IOException {
+        Path logFile = tempDir.resolve("access.txt");
+        Files.createFile(logFile);
+
+        var result = validator.validate(logFile.toString(), OutputFormat.MARKDOWN, null, null, null);
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void rootOutputPathIsRejected() {
+        var result = validator.validate("https://example.com", OutputFormat.MARKDOWN, Path.of("/"), null, null);
+
+        assertEquals("Путь для сохранения должен иметь расширение .md для формата MARKDOWN.", result.orElseThrow());
+    }
+}
