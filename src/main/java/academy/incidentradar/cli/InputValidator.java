@@ -1,7 +1,6 @@
 package academy.incidentradar.cli;
 
 import academy.incidentradar.source.InputFileValidator;
-import academy.incidentradar.source.InputSourceDetector;
 import academy.incidentradar.source.InputSourceType;
 import academy.incidentradar.source.InvalidInputException;
 import java.nio.file.Files;
@@ -14,10 +13,9 @@ import org.jspecify.annotations.Nullable;
 
 public class InputValidator {
 
-    private final InputSourceDetector sourceDetector = new InputSourceDetector();
-
     public Optional<String> validate(
             String inputPath,
+            InputSourceType sourceType,
             OutputFormat outputFormat,
             @Nullable Path outputPath,
             @Nullable LocalDate from,
@@ -42,7 +40,6 @@ public class InputValidator {
             }
         }
 
-        InputSourceType sourceType = sourceDetector.detect(inputPath);
         if (sourceType == InputSourceType.LOCAL_FILE) {
             Path inputFile = Path.of(inputPath);
             if (!Files.isRegularFile(inputFile)) {

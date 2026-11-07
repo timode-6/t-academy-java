@@ -1,5 +1,7 @@
 package academy.incidentradar.cli;
 
+import academy.incidentradar.source.InputSourceDetector;
+import academy.incidentradar.source.InputSourceType;
 import academy.incidentradar.source.InvalidInputException;
 import academy.incidentradar.source.LogSource;
 import academy.incidentradar.source.LogSourceFactory;
@@ -21,6 +23,8 @@ public class CliArguments implements Callable<Integer> {
     private final LogSourceFactory logSourceFactory = new LogSourceFactory();
 
     private final InputValidator inputValidator = new InputValidator();
+
+    private final InputSourceDetector sourceDetector = new InputSourceDetector();
 
     @Option(
             names = {"-p", "--path"},
@@ -52,15 +56,16 @@ public class CliArguments implements Callable<Integer> {
 
             Path parsedOutputPath = this.outputPath == null ? null : Path.of(this.outputPath);
 
-            Optional<String> validationError =
-                    inputValidator.validate(inputPath, outputFormat, parsedOutputPath, from, to);
+            InputSourceType sourceType = sourceDetector.detect(inputPath);
 
+            Optional<String> validationError =
+                    inputValidator.validate(inputPath, sourceType, outputFormat, parsedOutputPath, from, to);
             if (validationError.isPresent()) {
                 System.err.println(validationError.get());
                 return INVALID_INPUT_EXIT_CODE;
             }
 
-            LogSource source = logSourceFactory.create(inputPath);
+            LogSource source = logSourceFactory.create(inputPath, sourceType);
             source.readLines(System.out::println);
             return 0;
 
