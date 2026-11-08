@@ -63,6 +63,7 @@ dependencies {
     // Раскомментируй, если понадобится:
     // testImplementation(platform(libs.mockito.bom))     // моки
     // testImplementation(libs.bundles.mockito)
+    testImplementation(libs.logback.classic)
 }
 
 // Проверки Error Prone. Список повторяет соглашения внутренних Gradle-плагинов банка.

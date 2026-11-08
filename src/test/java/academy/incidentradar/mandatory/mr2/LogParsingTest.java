@@ -1,33 +1,91 @@
 package academy.incidentradar.mandatory.mr2;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import org.junit.jupiter.api.Disabled;
+import academy.incidentradar.model.LogRecord;
+import academy.incidentradar.parser.LogLineProcessor;
+import academy.incidentradar.parser.LogParser;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import java.time.OffsetDateTime;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 /** Обязательные тесты: разбор строки лога. */
 @DisplayName("MR2. Парсер строки лога")
 class LogParsingTest {
+    private final LogParser parser = new LogParser();
 
     @Test
-    @Disabled("MR2: реализуй тест и удали эту строку")
     @DisplayName("Эталонная строка разбирается на корректные поля")
     void referenceLineIsParsedCorrectly() {
-        fail("Тест не реализован");
+
+        String line = "93.180.71.3 - - [17/May/2015:08:05:32 +0000] "
+                + "\"GET /downloads/product_1 HTTP/1.1\" 304 0 "
+                + "\"-\" \"Debian APT-HTTP/1.3\"";
+
+        Optional<LogRecord> result = parser.parse(line);
+
+        assertTrue(result.isPresent());
+        LogRecord record = result.orElseThrow();
+
+        assertEquals("93.180.71.3", record.ip());
+        assertEquals(304, record.statusCode());
+        assertEquals(0L, record.responseSize());
+        assertEquals(OffsetDateTime.parse("2015-05-17T08:05:32Z"), record.timestamp());
     }
 
     @Test
-    @Disabled("MR2: реализуй тест и удали эту строку")
     @DisplayName("Метод, ресурс и протокол разбираются в три отдельных поля")
     void requestIsSplitIntoThreeFields() {
-        fail("Тест не реализован");
+        String line = "93.180.71.3 - - [17/May/2015:08:05:32 +0000] "
+                + "\"GET /downloads/product_1 HTTP/1.1\" 304 0 "
+                + "\"-\" \"Debian APT-HTTP/1.3\"";
+
+        LogRecord record = parser.parse(line).orElseThrow();
+
+        assertEquals("GET", record.method());
+        assertEquals("/downloads/product_1", record.resource());
+        assertEquals("HTTP/1.1", record.protocol());
+        assertEquals(OffsetDateTime.parse("2015-05-17T08:05:32Z"), record.timestamp());
     }
 
     @Test
-    @Disabled("MR2: реализуй тест и удали эту строку")
     @DisplayName("Битая строка пропускается с warning'ом, программа не падает")
     void malformedLineIsSkippedWithWarning() {
-        fail("Тест не реализован");
+        Logger logger = (Logger) LoggerFactory.getLogger(LogLineProcessor.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        String malformedLine = "this is not a valid log line";
+        String invalidDateLine = "127.0.0.1 - - [НЕ-ДАТА] \"GET /index.html HTTP/1.1\" 200 1024 \"-\" \"test-agent\"";
+        try {
+            LogLineProcessor processor = new LogLineProcessor(parser);
+
+            boolean malformedProcessed = processor.process(
+                    malformedLine, record -> fail("Некорректная строка не должна создавать LogRecord"));
+
+            boolean invalidDateProcessed = processor.process(
+                    invalidDateLine, record -> fail("Строка с некорректной датой не должна создавать LogRecord"));
+
+            assertFalse(malformedProcessed);
+            assertFalse(invalidDateProcessed);
+
+            assertEquals(2, appender.list.size());
+
+            assertTrue(appender.list.stream()
+                    .allMatch(event -> event.getLevel() == Level.WARN
+                            && event.getFormattedMessage().contains("skipped malformed log line")));
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
     }
 }

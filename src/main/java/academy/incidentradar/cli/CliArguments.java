@@ -1,10 +1,15 @@
 package academy.incidentradar.cli;
 
+import academy.incidentradar.LogAnalyzer;
+import academy.incidentradar.filter.DateFilter;
+import academy.incidentradar.parser.LogLineProcessor;
+import academy.incidentradar.parser.LogParser;
 import academy.incidentradar.source.InputSourceDetector;
 import academy.incidentradar.source.InputSourceType;
 import academy.incidentradar.source.InvalidInputException;
 import academy.incidentradar.source.LogSource;
 import academy.incidentradar.source.LogSourceFactory;
+import academy.incidentradar.stats.Statistics;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -66,7 +71,33 @@ public class CliArguments implements Callable<Integer> {
             }
 
             LogSource source = logSourceFactory.create(inputPath, sourceType);
-            source.readLines(System.out::println);
+
+            LogAnalyzer analyzer = new LogAnalyzer(new LogLineProcessor(new LogParser()), new DateFilter(from, to));
+            Statistics statistics = analyzer.analyze(source);
+
+            System.out.println("Статистика запросов:");
+            System.out.printf("Всего запросов: %d%n", statistics.getTotalRequests());
+
+            System.out.println("\nКоличество ответов по HTTP-кодам:");
+            statistics.getResponseCodes().forEach((code, count) -> System.out.printf("%d: %d%n", code, count));
+
+            System.out.println("\nТоп-10 запрашиваемых ресурсов:");
+            statistics
+                    .getTopResources()
+                    .forEach(
+                            resource -> System.out.printf("%s — %d запросов%n", resource.resource(), resource.count()));
+
+            System.out.println("\nРазмеры ответов:");
+            System.out.printf(
+                    "Средний размер: %.2f байт%n",
+                    statistics.getAverageResponseSize().orElse(0.0));
+            System.out.printf(
+                    "Максимальный размер: %d байт%n",
+                    statistics.getMaxResponseSize().orElse(0));
+            System.out.printf(
+                    "95-й перцентиль (p95): %d байт%n",
+                    statistics.getP95ResponseSize().orElse(0));
+
             return 0;
 
         } catch (InvalidInputException exception) {

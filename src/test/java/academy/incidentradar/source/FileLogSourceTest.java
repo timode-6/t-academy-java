@@ -35,7 +35,7 @@ class FileLogSourceTest {
             Files.setPosixFilePermissions(file, Set.of());
 
             boolean unreadable = !Files.isReadable(file);
-            assumeTrue(unreadable, "Current user can still read the file.");
+            assumeTrue(unreadable, "Текущий пользователь все еще может прочитать файл");
 
             FileLogSource source = new FileLogSource(file);
 
