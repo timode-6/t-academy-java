@@ -92,4 +92,13 @@ class BoardTest {
 
         assertThat(board.toText()).isEqualTo("1,.,.\n.,.,16\n.,.,.");
     }
+
+    @Test
+    @DisplayName("Максимальная плитка имеет самый большой номинал, на пустом поле ноль")
+    void maxTileIsTheLargestTile() {
+        Board board = Board.empty(3).withTile(0, 0, 4).withTile(1, 1, 2).withTile(2, 2, 16);
+
+        assertThat(board.maxTile()).isEqualTo(16);
+        assertThat(Board.empty(3).maxTile()).isEqualTo(Board.EMPTY);
+    }
 }

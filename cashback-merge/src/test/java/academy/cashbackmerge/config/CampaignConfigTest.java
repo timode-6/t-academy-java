@@ -1,5 +1,6 @@
 package academy.cashbackmerge.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -8,6 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Инварианты конфига, которые не покрывают обязательные тесты */
@@ -26,6 +28,17 @@ class CampaignConfigTest {
     private static CampaignConfig configWithRate(String rate) {
         return new CampaignConfig(4, 100, SPAWN_RULES, REWARDS, 32, new BigDecimal(rate));
     }
+
+    private static CampaignConfig configWithTable(List<RewardTier> table) {
+        return new CampaignConfig(4, 100, SPAWN_RULES, table, 32, new BigDecimal("0.20"));
+    }
+
+    private static final List<RewardTier> FULL_TABLE = List.of(
+            new RewardTier(2, 0),
+            new RewardTier(4, 50),
+            new RewardTier(8, 150),
+            new RewardTier(16, 500),
+            new RewardTier(32, 2000));
 
     @ParameterizedTest
     @ValueSource(ints = {0, 1, -1})
@@ -122,5 +135,18 @@ class CampaignConfigTest {
                         new BigDecimal("0.20")))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("32");
+    }
+
+    @ParameterizedTest(name = "максимальная плитка {0}% -> награда {1}")
+    @CsvSource({"16, 500", "32, 2000", "64, 2000", "1, 0"})
+    @DisplayName("Награда берётся по старшему tier, до которого дошла максимальная плитка")
+    void rewardComesFromHighestReachedTier(int maxTile, long reward) {
+        assertThat(configWithTable(FULL_TABLE).rewardFor(maxTile)).isEqualTo(reward);
+    }
+
+    @Test
+    @DisplayName("Порядок tier в конфиге не важен")
+    void tierOrderDoesNotMatter() {
+        assertThat(configWithTable(FULL_TABLE.reversed()).rewardFor(16)).isEqualTo(500);
     }
 }
