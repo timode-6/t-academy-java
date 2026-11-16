@@ -4,6 +4,7 @@ import academy.incidentradar.model.LogRecord;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -27,10 +28,11 @@ public class LogParser {
     private static final int REQUEST_GROUP = 3;
 
     private static final Pattern LOG_PATTERN =
-            Pattern.compile("^(\\S+) \\S+ \\S+ \\[([^\\]]+)] \"([^\"]*)\" (\\d{3}) (\\d+)(?: .*)?$");
+            Pattern.compile("^(\\S+) \\S+ \\S+ \\[([^\\]]+)] \"([^\"]*)\" (\\d{3}) (\\d+) \"[^\"]*\" \"[^\"]*\"$");
 
-    private static final DateTimeFormatter DATE_FORMATTER =
-            DateTimeFormatter.ofPattern("dd/MMM/uuuu:HH:mm:ss Z", Locale.ENGLISH);
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern(
+                    "dd/MMM/uuuu:HH:mm:ss Z", Locale.ENGLISH)
+            .withResolverStyle(ResolverStyle.STRICT);
 
     public Optional<LogRecord> parse(String line) {
         Objects.requireNonNull(line);
