@@ -20,12 +20,10 @@ public class LogParser {
     private static final int REQUEST_PARTS_COUNT = 3;
 
     private static final int IP_GROUP = 1;
-
-    private static final int STATUS_CODE_GROUP = 4;
-    private static final int RESPONSE_SIZE_GROUP = 5;
-
     private static final int TIMESTAMP_GROUP = 2;
     private static final int REQUEST_GROUP = 3;
+    private static final int STATUS_CODE_GROUP = 4;
+    private static final int RESPONSE_SIZE_GROUP = 5;
 
     private static final Pattern LOG_PATTERN =
             Pattern.compile("^(\\S+) \\S+ \\S+ \\[([^\\]]+)] \"([^\"]*)\" (\\d{3}) (\\d+) \"[^\"]*\" \"[^\"]*\"$");

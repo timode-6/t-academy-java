@@ -1,19 +1,25 @@
 package academy.incidentradar;
 
 import academy.incidentradar.filter.DateFilter;
-import academy.incidentradar.parser.LogLineProcessor;
+import academy.incidentradar.model.LogRecord;
+import academy.incidentradar.parser.LogParser;
 import academy.incidentradar.source.LogSource;
 import academy.incidentradar.stats.Statistics;
 import java.io.IOException;
 import java.util.Objects;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class LogAnalyzer {
 
-    private final LogLineProcessor lineProcessor;
+    private static final Logger LOG = LoggerFactory.getLogger(LogAnalyzer.class);
+
+    private final LogParser parser;
     private final DateFilter dateFilter;
 
-    public LogAnalyzer(LogLineProcessor lineProcessor, DateFilter dateFilter) {
-        this.lineProcessor = Objects.requireNonNull(lineProcessor);
+    public LogAnalyzer(LogParser parser, DateFilter dateFilter) {
+        this.parser = Objects.requireNonNull(parser);
         this.dateFilter = Objects.requireNonNull(dateFilter);
     }
 
@@ -22,11 +28,21 @@ public class LogAnalyzer {
 
         Statistics statistics = new Statistics();
 
-        source.readLines(line -> lineProcessor.process(line, record -> {
+        source.readLines(line -> {
+            Optional<LogRecord> result = parser.parse(line);
+
+            if (result.isEmpty()) {
+                LOG.warn("skipped malformed log line");
+                return;
+            }
+
+            LogRecord record = result.orElseThrow();
+
             if (dateFilter.test(record)) {
                 statistics.add(record);
             }
-        }));
+        });
+
         return statistics;
     }
 }

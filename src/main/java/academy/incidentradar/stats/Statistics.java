@@ -19,7 +19,7 @@ public class Statistics {
 
     private long totalRequests;
 
-    private final Map<Integer, Long> responseCodes = new HashMap<>();
+    private final Map<Integer, Long> responseCodes = new TreeMap<>();
     private final Map<String, Long> resourceCounts = new HashMap<>();
 
     private final Map<Long, Long> responseSizeCounts = new HashMap<>();
@@ -43,7 +43,7 @@ public class Statistics {
     }
 
     public Map<Integer, Long> getResponseCodes() {
-        return Collections.unmodifiableMap(new TreeMap<>(responseCodes));
+        return Collections.unmodifiableMap(responseCodes);
     }
 
     public List<ResourceCount> getTopResources() {

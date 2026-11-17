@@ -1,17 +1,19 @@
 package academy.incidentradar.mandatory.mr2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
+import academy.incidentradar.LogAnalyzer;
+import academy.incidentradar.filter.DateFilter;
 import academy.incidentradar.model.LogRecord;
-import academy.incidentradar.parser.LogLineProcessor;
 import academy.incidentradar.parser.LogParser;
+import academy.incidentradar.source.LogSource;
+import academy.incidentradar.stats.Statistics;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import java.io.IOException;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -59,27 +61,31 @@ class LogParsingTest {
 
     @Test
     @DisplayName("Битая строка пропускается с warning'ом, программа не падает")
-    void malformedLineIsSkippedWithWarning() {
-        Logger logger = (Logger) LoggerFactory.getLogger(LogLineProcessor.class);
+    void malformedLineIsSkippedWithWarning() throws IOException {
+        Logger logger = (Logger) LoggerFactory.getLogger(LogAnalyzer.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
         appender.start();
         logger.addAppender(appender);
+
         String malformedLine = "this is not a valid log line";
         String invalidDateLine = "127.0.0.1 - - [НЕ-ДАТА] \"GET /index.html HTTP/1.1\" 200 1024 \"-\" \"test-agent\"";
+        String validLine = "127.0.0.1 - - [17/May/2015:08:05:32 +0000] "
+                + "\"GET /index.html HTTP/1.1\" 200 1024 "
+                + "\"-\" \"test-agent\"";
+
         try {
-            LogLineProcessor processor = new LogLineProcessor(parser);
+            LogSource source = consumer -> {
+                consumer.accept(malformedLine);
+                consumer.accept(invalidDateLine);
+                consumer.accept(validLine);
+            };
 
-            boolean malformedProcessed = processor.process(
-                    malformedLine, record -> fail("Некорректная строка не должна создавать LogRecord"));
+            LogAnalyzer analyzer = new LogAnalyzer(parser, new DateFilter(null, null));
+            Statistics statistics = analyzer.analyze(source);
 
-            boolean invalidDateProcessed = processor.process(
-                    invalidDateLine, record -> fail("Строка с некорректной датой не должна создавать LogRecord"));
-
-            assertFalse(malformedProcessed);
-            assertFalse(invalidDateProcessed);
+            assertEquals(1, statistics.getTotalRequests());
 
             assertEquals(2, appender.list.size());
-
             assertTrue(appender.list.stream()
                     .allMatch(event -> event.getLevel() == Level.WARN
                             && event.getFormattedMessage().contains("skipped malformed log line")));
