@@ -27,6 +27,8 @@ public class MarkdownReportGenerator implements ReportGenerator {
         data.responseCodes()
                 .forEach((code, count) -> report.append("| ")
                         .append(code)
+                        .append(" ")
+                        .append(HttpStatusNames.getName(code))
                         .append(" | ")
                         .append(count)
                         .append(" |\n"));
@@ -42,7 +44,6 @@ public class MarkdownReportGenerator implements ReportGenerator {
                     .append(resource.count())
                     .append(" |\n");
         }
-
         ResponseSizeReport responseSize = data.responseSizeInBytes();
 
         report.append("\n## Размер ответов (байты)\n\n");

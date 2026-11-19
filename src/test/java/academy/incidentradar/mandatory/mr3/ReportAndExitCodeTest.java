@@ -78,7 +78,7 @@ class ReportAndExitCodeTest {
                 .contains("| Ресурс | Количество |")
                 .contains("|---|---:|")
                 .contains("| Всего запросов | 6 |")
-                .contains("| 500 | 3 |");
+                .contains("| 500 Internal Server Error | 3 |");
     }
 
     @Test

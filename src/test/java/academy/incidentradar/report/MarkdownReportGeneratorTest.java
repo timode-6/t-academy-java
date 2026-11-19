@@ -35,4 +35,35 @@ class MarkdownReportGeneratorTest {
 
         assertThat(markdown).contains("| /a\\|b | 1 |");
     }
+
+    @Test
+    void displaysUnknownStatusNameForUnrecognizedCode() {
+        ReportData data = new ReportData(
+                List.of("access.log"), 1, Map.of(777, 1L), List.of(), new ResponseSizeReport(100.0, 100, 100));
+
+        String report = new MarkdownReportGenerator().generate(data);
+
+        assertThat(report).contains("| 777 Неизвестный код | 1 |");
+    }
+
+    @Test
+    void displaysResponseCodesInAscendingOrder() {
+        ReportData data = new ReportData(
+                List.of("access.log"),
+                3,
+                Map.of(
+                        500, 1L,
+                        200, 1L,
+                        404, 1L),
+                List.of(),
+                new ResponseSizeReport(100.0, 100, 100));
+
+        String report = new MarkdownReportGenerator().generate(data);
+
+        assertThat(report).contains("| 200 OK | 1 |", "| 404 Not Found | 1 |", "| 500 Internal Server Error | 1 |");
+
+        assertThat(report.indexOf("| 200 OK | 1 |")).isLessThan(report.indexOf("| 404 Not Found | 1 |"));
+        assertThat(report.indexOf("| 404 Not Found | 1 |"))
+                .isLessThan(report.indexOf("| 500 Internal Server Error | 1 |"));
+    }
 }
