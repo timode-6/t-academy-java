@@ -14,16 +14,26 @@ import org.jspecify.annotations.Nullable;
 
 public class InputValidator {
 
+    public record ComparisonDates(
+            @Nullable LocalDate from, @Nullable LocalDate to) {}
+
     public Optional<String> validate(
             String inputPath,
             InputSourceType sourceType,
             OutputFormat outputFormat,
             @Nullable Path outputPath,
             @Nullable LocalDate from,
-            @Nullable LocalDate to) {
+            @Nullable LocalDate to,
+            ComparisonDates comparisonDates) {
 
         if (from != null && to != null && !from.isBefore(to)) {
             return Optional.of("Параметр --from должен указывать на дату раньше, чем --to.");
+        }
+
+        if (comparisonDates.from() != null
+                && comparisonDates.to() != null
+                && !comparisonDates.from().isBefore(comparisonDates.to())) {
+            return Optional.of("Параметр --compare-from должен указывать на дату раньше, чем --compare-to.");
         }
 
         Optional<String> outputPathError = validateOutputPath(outputFormat, outputPath);

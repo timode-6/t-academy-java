@@ -2,6 +2,7 @@ package academy.incidentradar.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import academy.incidentradar.model.LogRecord;
 import academy.incidentradar.stats.Statistics;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -118,10 +119,10 @@ class MarkdownReportGeneratorTest {
     void displaysRequestsByDayOfWeekInRussianAndInOrder() {
         Statistics statistics = new Statistics();
 
-        statistics.add(new academy.incidentradar.model.LogRecord(
+        statistics.add(new LogRecord(
                 "127.0.0.1", OffsetDateTime.parse("2025-03-01T10:00:00Z"), "GET", "/first", "HTTP/1.1", 200, 100));
 
-        statistics.add(new academy.incidentradar.model.LogRecord(
+        statistics.add(new LogRecord(
                 "127.0.0.1", OffsetDateTime.parse("2025-03-02T10:00:00Z"), "GET", "/second", "HTTP/1.1", 200, 100));
 
         ReportData reportData = ReportData.from(statistics, List.of());
@@ -136,5 +137,57 @@ class MarkdownReportGeneratorTest {
         assertThat(report.indexOf(monday)).isLessThan(report.indexOf(saturday));
         assertThat(report.indexOf(saturday)).isLessThan(report.indexOf(sunday));
         assertThat(report).contains("| вторник | 0 |", "| среда | 0 |", "| четверг | 0 |", "| пятница | 0 |");
+    }
+
+    @Test
+    void omitsComparisonSectionWhenComparisonIsNull() {
+        ReportData reportData = ReportData.from(new Statistics(), List.of());
+
+        String report = new MarkdownReportGenerator().generate(reportData);
+
+        assertThat(report).doesNotContain("## Сравнение периодов");
+    }
+
+    @Test
+    void displaysComparisonStatisticsAndDeltas() {
+        ReportData main = new ReportData(
+                List.of("access.log"),
+                10,
+                Map.of(200, 10L),
+                Map.of(),
+                Map.of(),
+                List.of(),
+                new ResponseSizeReport(100.0, 200, 150));
+
+        ReportData reportData =
+                withComparison(main, 5, new ResponseSizeReport(80.0, 120, 100), Map.of(200, 4L, 404, 1L));
+
+        String report = new MarkdownReportGenerator().generate(reportData);
+
+        assertThat(report)
+                .contains("## Сравнение периодов")
+                .contains("| Всего запросов | 10 | 5 | -5 | -50.00% |")
+                .contains("| Средний размер ответа (байты) | 100.00 | 80.00 | -20.00 | -20.00% |")
+                .contains("| Максимальный размер ответа (байты) | 200 | 120 | -80 | -40.00% |")
+                .contains("| p95 размера ответа (байты) | 150 | 100 | -50 | -33.33% |")
+                .contains("| 200 OK | 10 | 4 | -6 | -60.00% |")
+                .contains("| 404 Not Found | 0 | 1 | +1 | N/A |");
+    }
+
+    private ReportData withComparison(
+            ReportData main, long totalRequests, ResponseSizeReport responseSize, Map<Integer, Long> responseCodes) {
+
+        ComparisonReport comparison =
+                new ComparisonDeltaCalculator().calculate(main, totalRequests, responseSize, responseCodes);
+
+        return new ReportData(
+                main.files(),
+                main.totalRequestsCount(),
+                main.responseCodes(),
+                main.protocols(),
+                main.requestsByDayOfWeek(),
+                main.resources(),
+                main.responseSizeInBytes(),
+                comparison);
     }
 }

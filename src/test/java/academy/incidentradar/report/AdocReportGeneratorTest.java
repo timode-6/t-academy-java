@@ -163,6 +163,59 @@ class AdocReportGeneratorTest {
         assertThat(report).contains("| Среднее | 123.46");
     }
 
+    @Test
+    void omitsComparisonSectionWhenComparisonIsNull() {
+        ReportData reportData = ReportData.from(new Statistics(), List.of());
+
+        String report = new AdocReportGenerator().generate(reportData);
+
+        assertThat(report).doesNotContain("== Сравнение периодов");
+    }
+
+    @Test
+    void displaysComparisonStatisticsAndDeltas() {
+        ReportData main = new ReportData(
+                List.of("access.log"),
+                2,
+                Map.of(200, 2L),
+                Map.of(),
+                Map.of(),
+                List.of(),
+                new ResponseSizeReport(150.0, 200, 190));
+
+        ReportData reportData =
+                withComparison(main, 3, new ResponseSizeReport(250.0, 400, 350), Map.of(200, 2L, 500, 1L));
+
+        String report = new AdocReportGenerator().generate(reportData);
+
+        assertThat(report)
+                .contains("== Сравнение периодов")
+                .contains("| Всего запросов | 2 | 3 | +1 | +50.00%")
+                .contains("| Средний размер ответа (байты) | 150.00 | 250.00 | +100.00 | +66.67%")
+                .contains("| Максимальный размер ответа (байты) | 200 | 400 | +200 | +100.00%")
+                .contains("| p95 размера ответа (байты) | 190 | 350 | +160 | +84.21%")
+                .contains("=== Сравнение кодов ответов")
+                .contains("| 200 OK | 2 | 2 | 0 | 0.00%")
+                .contains("| 500 Internal Server Error | 0 | 1 | +1 | N/A");
+    }
+
+    private ReportData withComparison(
+            ReportData main, long totalRequests, ResponseSizeReport responseSize, Map<Integer, Long> responseCodes) {
+
+        ComparisonReport comparison =
+                new ComparisonDeltaCalculator().calculate(main, totalRequests, responseSize, responseCodes);
+
+        return new ReportData(
+                main.files(),
+                main.totalRequestsCount(),
+                main.responseCodes(),
+                main.protocols(),
+                main.requestsByDayOfWeek(),
+                main.resources(),
+                main.responseSizeInBytes(),
+                comparison);
+    }
+
     private long countOccurrences(String value, String target) {
         return value.split(Pattern.quote(target), -1).length - 1L;
     }

@@ -1,5 +1,6 @@
 package academy.incidentradar.report;
 
+import academy.incidentradar.LogAnalyzer.AnalysisResult;
 import academy.incidentradar.stats.Statistics;
 import java.io.IOException;
 import java.io.PrintStream;
@@ -26,6 +27,18 @@ public class ReportWriter {
     public void write(Statistics statistics, List<String> files, OutputFormat outputFormat, @Nullable Path outputPath)
             throws IOException {
 
+        writeReport(ReportData.from(statistics, files), outputFormat, outputPath);
+    }
+
+    public void write(AnalysisResult result, List<String> files, OutputFormat outputFormat, @Nullable Path outputPath)
+            throws IOException {
+
+        writeReport(ReportData.from(result, files), outputFormat, outputPath);
+    }
+
+    private void writeReport(ReportData reportData, OutputFormat outputFormat, @Nullable Path outputPath)
+            throws IOException {
+
         ReportGenerator generator =
                 switch (outputFormat) {
                     case JSON -> new JsonReportGenerator();
@@ -33,7 +46,6 @@ public class ReportWriter {
                     case ADOC -> new AdocReportGenerator();
                 };
 
-        ReportData reportData = ReportData.from(statistics, files);
         String report = generator.generate(reportData);
         if (outputPath == null) {
             output.println(report);

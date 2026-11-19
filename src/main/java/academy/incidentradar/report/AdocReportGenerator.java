@@ -24,6 +24,7 @@ public class AdocReportGenerator implements ReportGenerator {
         appendWeekdays(report, data);
         appendResources(report, data);
         appendResponseSize(report, data);
+        appendComparison(report, data);
 
         return report.toString();
     }
@@ -106,7 +107,7 @@ public class AdocReportGenerator implements ReportGenerator {
         appendTableHeader(report, "1,1");
         report.append("| Метрика | Значение\n");
         report.append("| Среднее | ")
-                .append(String.format(Locale.ROOT, "%.2f", responseSize.average()))
+                .append(MetricDeltaFormatter.formatAverage(responseSize.average()))
                 .append("\n");
         report.append("| Максимум | ").append(responseSize.max()).append("\n");
         report.append("| p95 | ").append(responseSize.p95()).append("\n");
@@ -129,6 +130,108 @@ public class AdocReportGenerator implements ReportGenerator {
         for (String file : files) {
             report.append("| ").append(escapeAdoc(file)).append("\n");
         }
+
+        report.append("|===\n");
+    }
+
+    private void appendComparison(StringBuilder report, ReportData data) {
+        ComparisonReport comparison = data.comparison();
+
+        if (comparison == null) {
+            return;
+        }
+
+        ComparisonDeltaReport deltas = comparison.delta();
+
+        ResponseSizeReport mainSize = data.responseSizeInBytes();
+        ResponseSizeReport comparisonSize = comparison.responseSizeInBytes();
+
+        report.append("\n== Сравнение периодов\n\n");
+        appendTableHeader(report, "1,1,1,1,1");
+        report.append("| Метрика | Основной период | Сравнительный период | Изменение | Изменение, %\n");
+
+        appendMetricRow(
+                report,
+                "Всего запросов",
+                String.valueOf(data.totalRequestsCount()),
+                String.valueOf(comparison.totalRequestsCount()),
+                deltas.totalRequests(),
+                false);
+
+        appendMetricRow(
+                report,
+                "Средний размер ответа (байты)",
+                MetricDeltaFormatter.formatAverage(mainSize.average()),
+                MetricDeltaFormatter.formatAverage(comparisonSize.average()),
+                deltas.averageResponseSize(),
+                true);
+
+        appendMetricRow(
+                report,
+                "Максимальный размер ответа (байты)",
+                String.valueOf(mainSize.max()),
+                String.valueOf(comparisonSize.max()),
+                deltas.maxResponseSize(),
+                false);
+
+        appendMetricRow(
+                report,
+                "p95 размера ответа (байты)",
+                String.valueOf(mainSize.p95()),
+                String.valueOf(comparisonSize.p95()),
+                deltas.p95ResponseSize(),
+                false);
+
+        report.append("|===\n");
+
+        appendComparisonResponseCodes(report, data, comparison, deltas);
+    }
+
+    private void appendMetricRow(
+            StringBuilder report,
+            String metric,
+            String mainValue,
+            String comparisonValue,
+            MetricDelta delta,
+            boolean average) {
+
+        report.append("| ")
+                .append(metric)
+                .append(" | ")
+                .append(mainValue)
+                .append(" | ")
+                .append(comparisonValue)
+                .append(" | ")
+                .append(
+                        average
+                                ? MetricDeltaFormatter.formatAverageDelta(delta)
+                                : MetricDeltaFormatter.formatAbsoluteDelta(delta))
+                .append(" | ")
+                .append(MetricDeltaFormatter.formatPercentageDelta(delta))
+                .append("\n");
+    }
+
+    private void appendComparisonResponseCodes(
+            StringBuilder report, ReportData data, ComparisonReport comparison, ComparisonDeltaReport deltas) {
+
+        report.append("\n=== Сравнение кодов ответов\n\n");
+        appendTableHeader(report, "1,1,1,1,1");
+        report.append("| Код | Основной период | Сравнительный период | Изменение | Изменение, %\n");
+
+        deltas.responseCodes()
+                .forEach((code, delta) -> report.append("| ")
+                        .append(code)
+                        .append(" ")
+                        .append(HttpStatusNames.getName(code))
+                        .append(" | ")
+                        .append(data.responseCodes().getOrDefault(code, 0L))
+                        .append(" | ")
+                        .append(comparison.responseCodes().getOrDefault(code, 0L))
+                        .append(" | ")
+                        .append(MetricDeltaFormatter.formatAbsoluteDelta(delta))
+                        .append(" | ")
+                        .append(MetricDeltaFormatter.formatPercentageDelta(delta))
+                        .append("\n"));
 
         report.append("|===\n");
     }

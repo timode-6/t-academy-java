@@ -70,4 +70,39 @@ class CliArgumentsTest {
         assertFalse(result.stderr().contains("null"), result.toString());
         assertTrue(result.stderr().contains("Не удалось получить лог по URL:"), result.toString());
     }
+
+    @Test
+    void equalComparisonDatesExitsWithTwo(@TempDir Path tempDir) throws IOException {
+        Path input = Files.createFile(tempDir.resolve("sample.log"));
+
+        var result = CliRunner.run(
+                "--path", input.toString(),
+                "--compare-from", "2025-03-01",
+                "--compare-to", "2025-03-01");
+
+        assertEquals(2, result.exitCode(), result.toString());
+        assertTrue(result.stderr().contains("--compare-from"), result.toString());
+    }
+
+    @Test
+    void laterComparisonFromDateExitsWithTwo(@TempDir Path tempDir) throws IOException {
+        Path input = Files.createFile(tempDir.resolve("sample.log"));
+
+        var result = CliRunner.run(
+                "--path", input.toString(),
+                "--compare-from", "2025-03-02",
+                "--compare-to", "2025-03-01");
+
+        assertEquals(2, result.exitCode(), result.toString());
+        assertTrue(result.stderr().contains("--compare-from"), result.toString());
+    }
+
+    @Test
+    void singleComparisonBoundaryIsAccepted(@TempDir Path tempDir) throws IOException {
+        Path input = Files.createFile(tempDir.resolve("sample.log"));
+
+        var result = CliRunner.run("--path", input.toString(), "--compare-from", "2025-03-01");
+
+        assertEquals(0, result.exitCode(), result.toString());
+    }
 }

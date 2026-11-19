@@ -23,8 +23,14 @@ class InputValidatorTest {
     void equalDatesAreRejected() {
         LocalDate date = LocalDate.of(2025, 1, 1);
 
-        var result =
-                validator.validate("https://example.com", InputSourceType.URL, OutputFormat.MARKDOWN, null, date, date);
+        var result = validator.validate(
+                "https://example.com",
+                InputSourceType.URL,
+                OutputFormat.MARKDOWN,
+                null,
+                date,
+                date,
+                new InputValidator.ComparisonDates(null, null));
 
         assertTrue(result.isPresent());
         assertEquals("Параметр --from должен указывать на дату раньше, чем --to.", result.get());
@@ -38,7 +44,8 @@ class InputValidatorTest {
                 OutputFormat.MARKDOWN,
                 null,
                 LocalDate.of(2025, 1, 1),
-                LocalDate.of(2025, 1, 2));
+                LocalDate.of(2025, 1, 2),
+                new InputValidator.ComparisonDates(null, null));
 
         assertTrue(result.isEmpty());
     }
@@ -51,7 +58,8 @@ class InputValidatorTest {
                 OutputFormat.MARKDOWN,
                 null,
                 LocalDate.of(2025, 1, 2),
-                LocalDate.of(2025, 1, 1));
+                LocalDate.of(2025, 1, 1),
+                new InputValidator.ComparisonDates(null, null));
 
         assertEquals("Параметр --from должен указывать на дату раньше, чем --to.", result.orElseThrow());
     }
@@ -59,7 +67,13 @@ class InputValidatorTest {
     @Test
     void markdownOutputAcceptsMdExtension() {
         var result = validator.validate(
-                "https://example.com", InputSourceType.URL, OutputFormat.MARKDOWN, Path.of("report.md"), null, null);
+                "https://example.com",
+                InputSourceType.URL,
+                OutputFormat.MARKDOWN,
+                Path.of("report.md"),
+                null,
+                null,
+                new InputValidator.ComparisonDates(null, null));
 
         assertTrue(result.isEmpty());
     }
@@ -67,7 +81,13 @@ class InputValidatorTest {
     @Test
     void jsonOutputAcceptsJsonExtension() {
         var result = validator.validate(
-                "https://example.com", InputSourceType.URL, OutputFormat.JSON, Path.of("report.json"), null, null);
+                "https://example.com",
+                InputSourceType.URL,
+                OutputFormat.JSON,
+                Path.of("report.json"),
+                null,
+                null,
+                new InputValidator.ComparisonDates(null, null));
 
         assertTrue(result.isEmpty());
     }
@@ -75,7 +95,13 @@ class InputValidatorTest {
     @Test
     void markdownOutputRejectsJsonExtension() {
         var result = validator.validate(
-                "https://example.com", InputSourceType.URL, OutputFormat.MARKDOWN, Path.of("report.json"), null, null);
+                "https://example.com",
+                InputSourceType.URL,
+                OutputFormat.MARKDOWN,
+                Path.of("report.json"),
+                null,
+                null,
+                new InputValidator.ComparisonDates(null, null));
 
         assertEquals("Путь для сохранения должен иметь расширение .md для формата MARKDOWN.", result.orElseThrow());
     }
@@ -86,7 +112,13 @@ class InputValidatorTest {
         Files.createFile(inputFile);
 
         var result = validator.validate(
-                inputFile.toString(), InputSourceType.LOCAL_FILE, OutputFormat.MARKDOWN, null, null, null);
+                inputFile.toString(),
+                InputSourceType.LOCAL_FILE,
+                OutputFormat.MARKDOWN,
+                null,
+                null,
+                null,
+                new InputValidator.ComparisonDates(null, null));
 
         assertEquals("Входной файл должен иметь расширение .log или .txt: " + inputFile, result.orElseThrow());
     }
@@ -97,7 +129,13 @@ class InputValidatorTest {
         Files.createFile(logFile);
 
         var result = validator.validate(
-                logFile.toString(), InputSourceType.LOCAL_FILE, OutputFormat.MARKDOWN, null, null, null);
+                logFile.toString(),
+                InputSourceType.LOCAL_FILE,
+                OutputFormat.MARKDOWN,
+                null,
+                null,
+                null,
+                new InputValidator.ComparisonDates(null, null));
 
         assertTrue(result.isEmpty());
     }
@@ -107,7 +145,13 @@ class InputValidatorTest {
         Path missingFile = tempDir.resolve("missing.log");
 
         var result = validator.validate(
-                missingFile.toString(), InputSourceType.LOCAL_FILE, OutputFormat.MARKDOWN, null, null, null);
+                missingFile.toString(),
+                InputSourceType.LOCAL_FILE,
+                OutputFormat.MARKDOWN,
+                null,
+                null,
+                null,
+                new InputValidator.ComparisonDates(null, null));
 
         assertEquals("Входной файл не существует: " + missingFile, result.orElseThrow());
     }
@@ -118,7 +162,13 @@ class InputValidatorTest {
         Files.createFile(logFile);
 
         var result = validator.validate(
-                logFile.toString(), InputSourceType.LOCAL_FILE, OutputFormat.MARKDOWN, null, null, null);
+                logFile.toString(),
+                InputSourceType.LOCAL_FILE,
+                OutputFormat.MARKDOWN,
+                null,
+                null,
+                null,
+                new InputValidator.ComparisonDates(null, null));
 
         assertTrue(result.isEmpty());
     }
@@ -126,7 +176,13 @@ class InputValidatorTest {
     @Test
     void rootOutputPathIsRejected() {
         var result = validator.validate(
-                "https://example.com", InputSourceType.LOCAL_FILE, OutputFormat.MARKDOWN, Path.of("/"), null, null);
+                "https://example.com",
+                InputSourceType.LOCAL_FILE,
+                OutputFormat.MARKDOWN,
+                Path.of("/"),
+                null,
+                null,
+                new InputValidator.ComparisonDates(null, null));
 
         assertEquals("Путь для сохранения должен иметь расширение .md для формата MARKDOWN.", result.orElseThrow());
     }
@@ -137,7 +193,13 @@ class InputValidatorTest {
         Files.createFile(outputFile);
 
         var result = validator.validate(
-                "https://example.com", InputSourceType.URL, OutputFormat.MARKDOWN, outputFile, null, null);
+                "https://example.com",
+                InputSourceType.URL,
+                OutputFormat.MARKDOWN,
+                outputFile,
+                null,
+                null,
+                new InputValidator.ComparisonDates(null, null));
 
         assertEquals("Файл отчета уже существует: " + outputFile, result.orElseThrow());
     }
@@ -147,7 +209,13 @@ class InputValidatorTest {
         Path outputFile = tempDir.resolve("missing-directory").resolve("report.md");
 
         var result = validator.validate(
-                "https://example.com", InputSourceType.URL, OutputFormat.MARKDOWN, outputFile, null, null);
+                "https://example.com",
+                InputSourceType.URL,
+                OutputFormat.MARKDOWN,
+                outputFile,
+                null,
+                null,
+                new InputValidator.ComparisonDates(null, null));
 
         assertEquals(
                 "Директория для сохранения отчета не существует: "
@@ -166,11 +234,86 @@ class InputValidatorTest {
                 OutputFormat.MARKDOWN,
                 invalidOutputFile,
                 null,
-                null);
+                null,
+                new InputValidator.ComparisonDates(null, null));
 
         assertEquals(
                 "Директория для сохранения отчета не существует: "
                         + invalidOutputFile.toAbsolutePath().getParent(),
                 result.orElseThrow());
+    }
+
+    @Test
+    void comparisonFromOnlyIsAccepted() {
+        var result = validator.validate(
+                "https://example.com",
+                InputSourceType.URL,
+                OutputFormat.MARKDOWN,
+                null,
+                null,
+                null,
+                new InputValidator.ComparisonDates(LocalDate.of(2025, 1, 1), null));
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void comparisonToOnlyIsAccepted() {
+        var result = validator.validate(
+                "https://example.com",
+                InputSourceType.URL,
+                OutputFormat.MARKDOWN,
+                null,
+                null,
+                null,
+                new InputValidator.ComparisonDates(null, LocalDate.of(2025, 1, 2)));
+
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void comparisonEqualDatesAreRejected() {
+        LocalDate date = LocalDate.of(2025, 1, 1);
+
+        var result = validator.validate(
+                "https://example.com",
+                InputSourceType.URL,
+                OutputFormat.MARKDOWN,
+                null,
+                null,
+                null,
+                new InputValidator.ComparisonDates(date, date));
+
+        assertEquals(
+                "Параметр --compare-from должен указывать на дату раньше, чем --compare-to.", result.orElseThrow());
+    }
+
+    @Test
+    void comparisonLaterFromDateIsRejected() {
+        var result = validator.validate(
+                "https://example.com",
+                InputSourceType.URL,
+                OutputFormat.MARKDOWN,
+                null,
+                null,
+                null,
+                new InputValidator.ComparisonDates(LocalDate.of(2025, 1, 2), LocalDate.of(2025, 1, 1)));
+
+        assertEquals(
+                "Параметр --compare-from должен указывать на дату раньше, чем --compare-to.", result.orElseThrow());
+    }
+
+    @Test
+    void comparisonEarlierFromDateIsAccepted() {
+        var result = validator.validate(
+                "https://example.com",
+                InputSourceType.URL,
+                OutputFormat.MARKDOWN,
+                null,
+                null,
+                null,
+                new InputValidator.ComparisonDates(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 2)));
+
+        assertTrue(result.isEmpty());
     }
 }

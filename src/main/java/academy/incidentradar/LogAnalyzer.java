@@ -27,6 +27,27 @@ public class LogAnalyzer {
         Objects.requireNonNull(source);
 
         Statistics statistics = new Statistics();
+        readLines(source, statistics, Optional.empty());
+
+        return statistics;
+    }
+
+    public AnalysisResult analyzeWithComparison(LogSource source, DateFilter comparisonDateFilter) throws IOException {
+        Objects.requireNonNull(source);
+        Objects.requireNonNull(comparisonDateFilter);
+
+        Statistics mainStatistics = new Statistics();
+        Statistics comparisonStatistics = new Statistics();
+
+        ComparisonTarget comparisonTarget = new ComparisonTarget(comparisonDateFilter, comparisonStatistics);
+
+        readLines(source, mainStatistics, Optional.of(comparisonTarget));
+
+        return new AnalysisResult(mainStatistics, comparisonStatistics);
+    }
+
+    private void readLines(LogSource source, Statistics mainStatistics, Optional<ComparisonTarget> comparisonTarget)
+            throws IOException {
 
         source.readLines(line -> {
             Optional<LogRecord> result = parser.parse(line);
@@ -39,10 +60,18 @@ public class LogAnalyzer {
             LogRecord record = result.orElseThrow();
 
             if (dateFilter.test(record)) {
-                statistics.add(record);
+                mainStatistics.add(record);
             }
-        });
 
-        return statistics;
+            comparisonTarget.ifPresent(target -> {
+                if (target.dateFilter().test(record)) {
+                    target.statistics().add(record);
+                }
+            });
+        });
     }
+
+    private record ComparisonTarget(DateFilter dateFilter, Statistics statistics) {}
+
+    public record AnalysisResult(Statistics main, Statistics comparison) {}
 }

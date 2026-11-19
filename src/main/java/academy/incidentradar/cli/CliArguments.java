@@ -52,11 +52,29 @@ public class CliArguments implements Callable<Integer> {
             description = "Путь к отчету")
     private @Nullable String outputPath;
 
-    @Option(names = "--from", description = "Start date (YYYY-MM-DD)", converter = LocalDateConverter.class)
+    @Option(
+            names = "--from",
+            description = "Начальная дата основного периода (YYYY-MM-DD)",
+            converter = LocalDateConverter.class)
     private @Nullable LocalDate from;
 
-    @Option(names = "--to", description = "End date (YYYY-MM-DD)", converter = LocalDateConverter.class)
+    @Option(
+            names = "--to",
+            description = "Конечная дата основного периода (YYYY-MM-DD)",
+            converter = LocalDateConverter.class)
     private @Nullable LocalDate to;
+
+    @Option(
+            names = "--compare-from",
+            description = "Начальная дата периода сравнения (YYYY-MM-DD)",
+            converter = LocalDateConverter.class)
+    private @Nullable LocalDate compareFrom;
+
+    @Option(
+            names = "--compare-to",
+            description = "Конечная дата периода сравнения (YYYY-MM-DD)",
+            converter = LocalDateConverter.class)
+    private @Nullable LocalDate compareTo;
 
     @Override
     public Integer call() {
@@ -67,8 +85,14 @@ public class CliArguments implements Callable<Integer> {
 
             InputSourceType sourceType = sourceDetector.detect(inputPath);
 
-            Optional<String> validationError =
-                    inputValidator.validate(inputPath, sourceType, outputFormat, parsedOutputPath, from, to);
+            Optional<String> validationError = inputValidator.validate(
+                    inputPath,
+                    sourceType,
+                    outputFormat,
+                    parsedOutputPath,
+                    from,
+                    to,
+                    new InputValidator.ComparisonDates(compareFrom, compareTo));
             if (validationError.isPresent()) {
                 System.err.println(validationError.get());
                 return INVALID_INPUT_EXIT_CODE;
@@ -77,9 +101,17 @@ public class CliArguments implements Callable<Integer> {
             LogSource source = logSourceFactory.create(inputPath, sourceType);
 
             LogAnalyzer analyzer = new LogAnalyzer(new LogParser(), new DateFilter(from, to));
-            Statistics statistics = analyzer.analyze(source);
 
-            reportWriter.write(statistics, source.getFiles(), outputFormat, parsedOutputPath);
+            if (compareFrom != null || compareTo != null) {
+                LogAnalyzer.AnalysisResult result =
+                        analyzer.analyzeWithComparison(source, new DateFilter(compareFrom, compareTo));
+
+                reportWriter.write(result, source.getFiles(), outputFormat, parsedOutputPath);
+            } else {
+                Statistics statistics = analyzer.analyze(source);
+
+                reportWriter.write(statistics, source.getFiles(), outputFormat, parsedOutputPath);
+            }
 
             return 0;
 
