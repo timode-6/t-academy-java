@@ -8,7 +8,6 @@ import academy.incidentradar.support.CliRunner;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -59,11 +58,20 @@ class GlobLogSourceTest {
         Files.writeString(validFile, "valid log line");
         Files.writeString(invalidFile, "invalid file");
 
-        GlobLogSource source = new GlobLogSource(tempDir.resolve("*"));
-        List<String> lines = new ArrayList<>();
+        assertThrows(InvalidInputException.class, () -> new GlobLogSource(tempDir.resolve("*")));
+    }
 
-        assertThrows(InvalidInputException.class, () -> source.readLines(lines::add));
+    @Test
+    void getFilesReturnsMatchedFilesBeforeReading() throws IOException {
+        Path secondFile = tempDir.resolve("b.log");
+        Path firstFile = tempDir.resolve("a.log");
 
-        assertTrue(lines.isEmpty());
+        Files.writeString(secondFile, "log content");
+        Files.writeString(firstFile, "log content");
+
+        GlobLogSource source = new GlobLogSource(tempDir.resolve("*.log"));
+
+        assertEquals(2, source.getFiles().size());
+        assertEquals(List.of(firstFile.toString(), secondFile.toString()), source.getFiles());
     }
 }

@@ -3,6 +3,7 @@ package academy.incidentradar.cli;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import academy.incidentradar.report.OutputFormat;
 import academy.incidentradar.source.InputSourceType;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -128,5 +129,48 @@ class InputValidatorTest {
                 "https://example.com", InputSourceType.LOCAL_FILE, OutputFormat.MARKDOWN, Path.of("/"), null, null);
 
         assertEquals("Путь для сохранения должен иметь расширение .md для формата MARKDOWN.", result.orElseThrow());
+    }
+
+    @Test
+    void existingOutputFileIsRejected() throws IOException {
+        Path outputFile = tempDir.resolve("report.md");
+        Files.createFile(outputFile);
+
+        var result = validator.validate(
+                "https://example.com", InputSourceType.URL, OutputFormat.MARKDOWN, outputFile, null, null);
+
+        assertEquals("Файл отчета уже существует: " + outputFile, result.orElseThrow());
+    }
+
+    @Test
+    void missingOutputDirectoryIsRejected() {
+        Path outputFile = tempDir.resolve("missing-directory").resolve("report.md");
+
+        var result = validator.validate(
+                "https://example.com", InputSourceType.URL, OutputFormat.MARKDOWN, outputFile, null, null);
+
+        assertEquals(
+                "Директория для сохранения отчета не существует: "
+                        + outputFile.toAbsolutePath().getParent(),
+                result.orElseThrow());
+    }
+
+    @Test
+    void outputPathIsValidatedBeforeInputFile() {
+        Path missingInputFile = tempDir.resolve("missing.log");
+        Path invalidOutputFile = tempDir.resolve("missing-directory").resolve("report.md");
+
+        var result = validator.validate(
+                missingInputFile.toString(),
+                InputSourceType.LOCAL_FILE,
+                OutputFormat.MARKDOWN,
+                invalidOutputFile,
+                null,
+                null);
+
+        assertEquals(
+                "Директория для сохранения отчета не существует: "
+                        + invalidOutputFile.toAbsolutePath().getParent(),
+                result.orElseThrow());
     }
 }

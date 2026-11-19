@@ -7,6 +7,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -76,5 +77,10 @@ public class UrlLogSource implements LogSource {
                             + (exception.getMessage() == null ? "" : " - " + exception.getMessage()),
                     exception);
         }
+    }
+
+    @Override
+    public List<String> getFiles() {
+        return List.of(uri.toString());
     }
 }

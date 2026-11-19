@@ -1,4 +1,4 @@
-package academy.incidentradar.cli;
+package academy.incidentradar.report;
 
 /** Поддерживаемые форматы отчёта */
 public enum OutputFormat {

@@ -3,7 +3,8 @@ package academy.incidentradar.cli;
 import academy.incidentradar.LogAnalyzer;
 import academy.incidentradar.filter.DateFilter;
 import academy.incidentradar.parser.LogParser;
-import academy.incidentradar.report.StatisticsPrinter;
+import academy.incidentradar.report.OutputFormat;
+import academy.incidentradar.report.ReportWriter;
 import academy.incidentradar.source.InputSourceDetector;
 import academy.incidentradar.source.InputSourceType;
 import academy.incidentradar.source.InvalidInputException;
@@ -11,6 +12,7 @@ import academy.incidentradar.source.LogSource;
 import academy.incidentradar.source.LogSourceFactory;
 import academy.incidentradar.stats.Statistics;
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Objects;
@@ -28,6 +30,8 @@ public class CliArguments implements Callable<Integer> {
     private final LogSourceFactory logSourceFactory = new LogSourceFactory();
 
     private final InputValidator inputValidator = new InputValidator();
+
+    private final ReportWriter reportWriter = new ReportWriter();
 
     private final InputSourceDetector sourceDetector = new InputSourceDetector();
 
@@ -75,21 +79,24 @@ public class CliArguments implements Callable<Integer> {
             LogAnalyzer analyzer = new LogAnalyzer(new LogParser(), new DateFilter(from, to));
             Statistics statistics = analyzer.analyze(source);
 
-            new StatisticsPrinter(System.out).print(statistics);
+            reportWriter.write(statistics, source.getFiles(), outputFormat, parsedOutputPath);
 
             return 0;
 
         } catch (InvalidInputException exception) {
             System.err.println("Неверный ввод: " + exception.getMessage());
             return INVALID_INPUT_EXIT_CODE;
+        } catch (FileAlreadyExistsException exception) {
+            System.err.println("Файл отчета уже существует: " + exception.getFile());
+            return INVALID_INPUT_EXIT_CODE;
         } catch (IOException exception) {
             String message = exception.getMessage();
 
             if (message == null || message.isBlank()) {
-                message = "I/O ошибка: " + exception.getClass().getSimpleName();
+                message = exception.getClass().getSimpleName();
             }
 
-            System.err.println("Не удалось прочитать лог: " + message);
+            System.err.println("Ошибка ввода-вывода: " + message);
             return UNEXPECTED_ERROR_EXIT_CODE;
         }
     }

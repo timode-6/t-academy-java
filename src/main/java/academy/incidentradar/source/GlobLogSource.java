@@ -14,14 +14,28 @@ import java.util.function.Consumer;
 public class GlobLogSource implements LogSource {
     private final Path pattern;
 
-    public GlobLogSource(Path pattern) {
+    private final List<Path> matchedFiles;
+
+    public GlobLogSource(Path pattern) throws IOException {
         this.pattern = Objects.requireNonNull(pattern);
+        this.matchedFiles = resolveFiles();
     }
 
     @Override
     public void readLines(Consumer<String> consumer) throws IOException {
         Objects.requireNonNull(consumer);
 
+        for (Path file : matchedFiles) {
+            new FileLogSource(file).readLines(consumer);
+        }
+    }
+
+    @Override
+    public List<String> getFiles() {
+        return matchedFiles.stream().map(Path::toString).toList();
+    }
+
+    private List<Path> resolveFiles() throws IOException {
         Path directory = pattern.getParent();
         if (directory == null) {
             directory = Path.of(".");
@@ -32,30 +46,28 @@ public class GlobLogSource implements LogSource {
             throw new InvalidInputException("Glob-маска должна содержать имя файла.");
         }
 
-        List<Path> matchedFiles = new ArrayList<>();
+        List<Path> files = new ArrayList<>();
 
-        try (DirectoryStream<Path> files = Files.newDirectoryStream(directory, fileName.toString())) {
-            for (Path file : files) {
+        try (DirectoryStream<Path> directoryStream = Files.newDirectoryStream(directory, fileName.toString())) {
+            for (Path file : directoryStream) {
                 if (Files.isRegularFile(file)) {
-                    matchedFiles.add(file);
+                    files.add(file);
                 }
             }
         } catch (NoSuchFileException exception) {
             throw new InvalidInputException("Директория для glob-маски не существует: " + directory, exception);
         }
 
-        if (matchedFiles.isEmpty()) {
+        if (files.isEmpty()) {
             throw new InvalidInputException("Нет файлов, соответствующих glob-маске: " + pattern);
         }
 
-        matchedFiles.sort(Comparator.naturalOrder());
+        files.sort(Comparator.naturalOrder());
 
-        for (Path file : matchedFiles) {
+        for (Path file : files) {
             InputFileValidator.validateExtension(file);
         }
 
-        for (Path file : matchedFiles) {
-            new FileLogSource(file).readLines(consumer);
-        }
+        return List.copyOf(files);
     }
 }

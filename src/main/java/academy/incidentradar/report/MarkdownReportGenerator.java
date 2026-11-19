@@ -1,0 +1,75 @@
+package academy.incidentradar.report;
+
+import java.util.List;
+import java.util.Locale;
+
+public class MarkdownReportGenerator implements ReportGenerator {
+
+    @Override
+    public String generate(ReportData data) {
+        StringBuilder report = new StringBuilder();
+
+        report.append("# Отчет Incident Radar\n\n");
+
+        report.append("## Файлы\n\n");
+        appendFiles(report, data.files());
+        report.append("\n");
+
+        report.append("## Общая статистика\n\n");
+        report.append("| Метрика | Значение |\n");
+        report.append("|---|---:|\n");
+        report.append("| Всего запросов | ").append(data.totalRequestsCount()).append(" |\n");
+
+        report.append("\n## Коды ответов\n\n");
+        report.append("| Код | Количество |\n");
+        report.append("|---|---:|\n");
+
+        data.responseCodes()
+                .forEach((code, count) -> report.append("| ")
+                        .append(code)
+                        .append(" | ")
+                        .append(count)
+                        .append(" |\n"));
+
+        report.append("\n## Популярные ресурсы\n\n");
+        report.append("| Ресурс | Количество |\n");
+        report.append("|---|---:|\n");
+
+        for (ResourceReport resource : data.resources()) {
+            report.append("| ")
+                    .append(escapeMarkdown(resource.resource()))
+                    .append(" | ")
+                    .append(resource.count())
+                    .append(" |\n");
+        }
+
+        ResponseSizeReport responseSize = data.responseSizeInBytes();
+
+        report.append("\n## Размер ответов (байты)\n\n");
+        report.append("| Метрика | Значение |\n");
+        report.append("|---|---:|\n");
+
+        report.append("| Среднее | ")
+                .append(String.format(Locale.ROOT, "%.2f", responseSize.average()))
+                .append(" |\n");
+
+        report.append("| Максимум | ").append(responseSize.max()).append(" |\n");
+
+        report.append("| p95 | ").append(responseSize.p95()).append(" |\n");
+
+        return report.toString();
+    }
+
+    private String escapeMarkdown(String value) {
+        return value.replace("|", "\\|");
+    }
+
+    private void appendFiles(StringBuilder report, List<String> files) {
+        report.append("| Файл |\n");
+        report.append("|---|\n");
+
+        for (String file : files) {
+            report.append("| ").append(escapeMarkdown(file)).append(" |\n");
+        }
+    }
+}

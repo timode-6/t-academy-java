@@ -15,7 +15,9 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import java.io.IOException;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
@@ -74,10 +76,18 @@ class LogParsingTest {
                 + "\"-\" \"test-agent\"";
 
         try {
-            LogSource source = consumer -> {
-                consumer.accept(malformedLine);
-                consumer.accept(invalidDateLine);
-                consumer.accept(validLine);
+            LogSource source = new LogSource() {
+                @Override
+                public void readLines(Consumer<String> consumer) {
+                    consumer.accept(malformedLine);
+                    consumer.accept(invalidDateLine);
+                    consumer.accept(validLine);
+                }
+
+                @Override
+                public List<String> getFiles() {
+                    return List.of();
+                }
             };
 
             LogAnalyzer analyzer = new LogAnalyzer(parser, new DateFilter(null, null));
