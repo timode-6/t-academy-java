@@ -36,6 +36,7 @@ class ReportAndExitCodeTest {
         assertThat(json.has("resources")).isTrue();
         assertThat(json.has("responseSizeInBytes")).isTrue();
         assertThat(json.get("totalRequestsCount").asLong()).isEqualTo(6);
+        assertThat(json.has("protocols")).isTrue();
 
         JsonNode files = json.get("files");
         assertThat(files.isArray()).isTrue();
@@ -45,6 +46,9 @@ class ReportAndExitCodeTest {
         assertThat(responseCodes.get("200").asLong()).isEqualTo(2);
         assertThat(responseCodes.get("404").asLong()).isEqualTo(1);
         assertThat(responseCodes.get("500").asLong()).isEqualTo(3);
+
+        JsonNode protocols = json.get("protocols");
+        assertThat(protocols.get("HTTP/1.1").asLong()).isEqualTo(6);
 
         JsonNode resources = json.get("resources");
         assertThat(resources).hasSize(1);
@@ -78,7 +82,10 @@ class ReportAndExitCodeTest {
                 .contains("| Ресурс | Количество |")
                 .contains("|---|---:|")
                 .contains("| Всего запросов | 6 |")
-                .contains("| 500 Internal Server Error | 3 |");
+                .contains("| 500 Internal Server Error | 3 |")
+                .contains("## Протоколы")
+                .contains("| Протокол | Количество |")
+                .contains("| HTTP/1.1 | 6 |");
     }
 
     @Test

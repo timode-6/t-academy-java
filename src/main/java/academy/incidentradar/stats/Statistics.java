@@ -19,6 +19,7 @@ public class Statistics {
 
     private long totalRequests;
 
+    private final Map<String, Long> protocols = new TreeMap<>();
     private final Map<Integer, Long> responseCodes = new TreeMap<>();
     private final Map<String, Long> resourceCounts = new HashMap<>();
 
@@ -29,6 +30,7 @@ public class Statistics {
     public void add(LogRecord record) {
         totalRequests++;
 
+        protocols.merge(record.protocol(), 1L, Long::sum);
         responseCodes.merge(record.statusCode(), 1L, Long::sum);
         resourceCounts.merge(record.resource(), 1L, Long::sum);
 
@@ -44,6 +46,10 @@ public class Statistics {
 
     public Map<Integer, Long> getResponseCodes() {
         return Collections.unmodifiableMap(responseCodes);
+    }
+
+    public Map<String, Long> getProtocols() {
+        return Collections.unmodifiableMap(protocols);
     }
 
     public List<ResourceCount> getTopResources() {

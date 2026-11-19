@@ -10,12 +10,14 @@ public record ReportData(
         List<String> files,
         long totalRequestsCount,
         Map<Integer, Long> responseCodes,
+        Map<String, Long> protocols,
         List<ResourceReport> resources,
         ResponseSizeReport responseSizeInBytes) {
 
     public ReportData {
         files = List.copyOf(files);
         responseCodes = Collections.unmodifiableMap(new TreeMap<>(responseCodes));
+        protocols = Collections.unmodifiableMap(new TreeMap<>(protocols));
         resources = List.copyOf(resources);
     }
 
@@ -29,6 +31,7 @@ public record ReportData(
                 files,
                 statistics.getTotalRequests(),
                 statistics.getResponseCodes(),
+                statistics.getProtocols(),
                 statistics.getTopResources().stream()
                         .map(resource -> new ResourceReport(resource.resource(), resource.count()))
                         .toList(),

@@ -28,6 +28,7 @@ class MarkdownReportGeneratorTest {
                 List.of("access.log"),
                 1,
                 Map.of(200, 1L),
+                Map.of(),
                 List.of(new ResourceReport("/a|b", 1)),
                 new ResponseSizeReport(100.0, 100, 100));
 
@@ -39,7 +40,12 @@ class MarkdownReportGeneratorTest {
     @Test
     void displaysUnknownStatusNameForUnrecognizedCode() {
         ReportData data = new ReportData(
-                List.of("access.log"), 1, Map.of(777, 1L), List.of(), new ResponseSizeReport(100.0, 100, 100));
+                List.of("access.log"),
+                1,
+                Map.of(777, 1L),
+                Map.of(),
+                List.of(),
+                new ResponseSizeReport(100.0, 100, 100));
 
         String report = new MarkdownReportGenerator().generate(data);
 
@@ -48,22 +54,57 @@ class MarkdownReportGeneratorTest {
 
     @Test
     void displaysResponseCodesInAscendingOrder() {
-        ReportData data = new ReportData(
+        ReportData reportData = new ReportData(
+                List.of("access.log"),
+                4,
+                Map.of(200, 2L, 404, 1L, 500, 1L),
+                Map.of(),
+                List.of(new ResourceReport("/a", 2), new ResourceReport("/b", 1)),
+                new ResponseSizeReport(100.0, 200, 150));
+
+        String report = new MarkdownReportGenerator().generate(reportData);
+
+        String row200 = "| 200 OK | 2 |";
+        String row404 = "| 404 Not Found | 1 |";
+        String row500 = "| 500 Internal Server Error | 1 |";
+
+        assertThat(report).contains(row200, row404, row500);
+
+        assertThat(report.indexOf(row200)).isLessThan(report.indexOf(row404));
+        assertThat(report.indexOf(row404)).isLessThan(report.indexOf(row500));
+    }
+
+    @Test
+    void displaysProtocolsInSortedOrder() {
+        ReportData reportData = new ReportData(
                 List.of("access.log"),
                 3,
-                Map.of(
-                        500, 1L,
-                        200, 1L,
-                        404, 1L),
+                Map.of(200, 3L),
+                Map.of("HTTP/2.0", 1L, "HTTP/1.1", 2L),
                 List.of(),
                 new ResponseSizeReport(100.0, 100, 100));
 
-        String report = new MarkdownReportGenerator().generate(data);
+        String report = new MarkdownReportGenerator().generate(reportData);
 
-        assertThat(report).contains("| 200 OK | 1 |", "| 404 Not Found | 1 |", "| 500 Internal Server Error | 1 |");
+        String http11 = "| HTTP/1.1 | 2 |";
+        String http20 = "| HTTP/2.0 | 1 |";
 
-        assertThat(report.indexOf("| 200 OK | 1 |")).isLessThan(report.indexOf("| 404 Not Found | 1 |"));
-        assertThat(report.indexOf("| 404 Not Found | 1 |"))
-                .isLessThan(report.indexOf("| 500 Internal Server Error | 1 |"));
+        assertThat(report).contains(http11, http20);
+        assertThat(report.indexOf(http11)).isLessThan(report.indexOf(http20));
+    }
+
+    @Test
+    void escapesPipeInProtocolName() {
+        ReportData reportData = new ReportData(
+                List.of("access.log"),
+                1,
+                Map.of(200, 1L),
+                Map.of("HTTP|1.1", 1L),
+                List.of(),
+                new ResponseSizeReport(100.0, 100, 100));
+
+        String report = new MarkdownReportGenerator().generate(reportData);
+
+        assertThat(report).contains("| HTTP\\|1.1 | 1 |");
     }
 }

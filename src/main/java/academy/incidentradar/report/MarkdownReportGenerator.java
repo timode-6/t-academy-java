@@ -33,6 +33,17 @@ public class MarkdownReportGenerator implements ReportGenerator {
                         .append(count)
                         .append(" |\n"));
 
+        report.append("\n## Протоколы\n\n");
+        report.append("| Протокол | Количество |\n");
+        report.append("|---|---:|\n");
+
+        data.protocols()
+                .forEach((protocol, count) -> report.append("| ")
+                        .append(escapeMarkdown(protocol))
+                        .append(" | ")
+                        .append(count)
+                        .append(" |\n"));
+
         report.append("\n## Популярные ресурсы\n\n");
         report.append("| Ресурс | Количество |\n");
         report.append("|---|---:|\n");
