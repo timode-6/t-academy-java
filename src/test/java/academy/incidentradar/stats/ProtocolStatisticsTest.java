@@ -10,7 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Статистика протоколов")
-class StatisticsTest {
+class ProtocolStatisticsTest {
 
     @Test
     @DisplayName("Протоколы подсчитываются")

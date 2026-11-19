@@ -50,6 +50,11 @@ class ReportAndExitCodeTest {
         JsonNode protocols = json.get("protocols");
         assertThat(protocols.get("HTTP/1.1").asLong()).isEqualTo(6);
 
+        JsonNode weekdays = json.get("requestsByDayOfWeek");
+
+        assertThat(weekdays.size()).isEqualTo(7);
+        assertThat(weekdays.get("SATURDAY").asLong()).isEqualTo(6);
+        assertThat(weekdays.get("SUNDAY").asLong()).isZero();
         JsonNode resources = json.get("resources");
         assertThat(resources).hasSize(1);
         assertThat(resources.get(0).get("resource").asText()).isEqualTo("/api/v1/accounts");
@@ -85,7 +90,11 @@ class ReportAndExitCodeTest {
                 .contains("| 500 Internal Server Error | 3 |")
                 .contains("## Протоколы")
                 .contains("| Протокол | Количество |")
-                .contains("| HTTP/1.1 | 6 |");
+                .contains("| HTTP/1.1 | 6 |")
+                .contains("## Запросы по дням недели")
+                .contains("| День недели | Количество |")
+                .contains("| суббота | 6 |")
+                .contains("| воскресенье | 0 |");
     }
 
     @Test

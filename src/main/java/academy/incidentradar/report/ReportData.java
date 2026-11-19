@@ -1,6 +1,7 @@
 package academy.incidentradar.report;
 
 import academy.incidentradar.stats.Statistics;
+import java.time.DayOfWeek;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ public record ReportData(
         long totalRequestsCount,
         Map<Integer, Long> responseCodes,
         Map<String, Long> protocols,
+        Map<DayOfWeek, Long> requestsByDayOfWeek,
         List<ResourceReport> resources,
         ResponseSizeReport responseSizeInBytes) {
 
@@ -18,6 +20,7 @@ public record ReportData(
         files = List.copyOf(files);
         responseCodes = Collections.unmodifiableMap(new TreeMap<>(responseCodes));
         protocols = Collections.unmodifiableMap(new TreeMap<>(protocols));
+        requestsByDayOfWeek = Collections.unmodifiableMap(new TreeMap<>(requestsByDayOfWeek));
         resources = List.copyOf(resources);
     }
 
@@ -32,6 +35,7 @@ public record ReportData(
                 statistics.getTotalRequests(),
                 statistics.getResponseCodes(),
                 statistics.getProtocols(),
+                statistics.getRequestsByDayOfWeek(),
                 statistics.getTopResources().stream()
                         .map(resource -> new ResourceReport(resource.resource(), resource.count()))
                         .toList(),

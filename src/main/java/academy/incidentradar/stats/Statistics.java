@@ -3,8 +3,10 @@ package academy.incidentradar.stats;
 import academy.incidentradar.model.LogRecord;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.DayOfWeek;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +22,7 @@ public class Statistics {
     private long totalRequests;
 
     private final Map<String, Long> protocols = new TreeMap<>();
+    private final Map<DayOfWeek, Long> requestsByDayOfWeek = new TreeMap<>();
     private final Map<Integer, Long> responseCodes = new TreeMap<>();
     private final Map<String, Long> resourceCounts = new HashMap<>();
 
@@ -27,8 +30,15 @@ public class Statistics {
     private long totalResponseSize;
     private long maxResponseSize;
 
+    public Statistics() {
+        for (DayOfWeek day : EnumSet.allOf(DayOfWeek.class)) {
+            requestsByDayOfWeek.put(day, 0L);
+        }
+    }
+
     public void add(LogRecord record) {
         totalRequests++;
+        requestsByDayOfWeek.merge(record.timestamp().getDayOfWeek(), 1L, Long::sum);
 
         protocols.merge(record.protocol(), 1L, Long::sum);
         responseCodes.merge(record.statusCode(), 1L, Long::sum);
@@ -42,6 +52,10 @@ public class Statistics {
 
     public long getTotalRequests() {
         return totalRequests;
+    }
+
+    public Map<DayOfWeek, Long> getRequestsByDayOfWeek() {
+        return Collections.unmodifiableMap(requestsByDayOfWeek);
     }
 
     public Map<Integer, Long> getResponseCodes() {

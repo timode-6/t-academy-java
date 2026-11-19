@@ -1,9 +1,12 @@
 package academy.incidentradar.report;
 
+import java.time.format.TextStyle;
 import java.util.List;
 import java.util.Locale;
 
 public class MarkdownReportGenerator implements ReportGenerator {
+
+    private static final Locale RUSSIAN_LOCALE = Locale.forLanguageTag("ru");
 
     @Override
     public String generate(ReportData data) {
@@ -40,6 +43,16 @@ public class MarkdownReportGenerator implements ReportGenerator {
         data.protocols()
                 .forEach((protocol, count) -> report.append("| ")
                         .append(escapeMarkdown(protocol))
+                        .append(" | ")
+                        .append(count)
+                        .append(" |\n"));
+        report.append("\n## Запросы по дням недели\n\n");
+        report.append("| День недели | Количество |\n");
+        report.append("|---|---:|\n");
+
+        data.requestsByDayOfWeek()
+                .forEach((day, count) -> report.append("| ")
+                        .append(day.getDisplayName(TextStyle.FULL, RUSSIAN_LOCALE))
                         .append(" | ")
                         .append(count)
                         .append(" |\n"));
