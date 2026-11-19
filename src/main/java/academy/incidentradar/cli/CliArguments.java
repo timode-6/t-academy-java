@@ -43,7 +43,7 @@ public class CliArguments implements Callable<Integer> {
 
     @Option(
             names = {"-f", "--output-format"},
-            description = "Формат вывода: json или markdown",
+            description = "Формат вывода: json, markdown или adoc",
             converter = OutputFormatConverter.class)
     private OutputFormat outputFormat = OutputFormat.MARKDOWN;
 

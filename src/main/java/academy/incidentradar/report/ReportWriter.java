@@ -30,6 +30,7 @@ public class ReportWriter {
                 switch (outputFormat) {
                     case JSON -> new JsonReportGenerator();
                     case MARKDOWN -> new MarkdownReportGenerator();
+                    case ADOC -> new AdocReportGenerator();
                 };
 
         ReportData reportData = ReportData.from(statistics, files);

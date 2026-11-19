@@ -3,7 +3,8 @@ package academy.incidentradar.report;
 /** Поддерживаемые форматы отчёта */
 public enum OutputFormat {
     JSON("json"),
-    MARKDOWN("md");
+    MARKDOWN("md"),
+    ADOC("adoc");
 
     private final String extension;
 
