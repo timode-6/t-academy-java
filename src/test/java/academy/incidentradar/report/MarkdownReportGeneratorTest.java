@@ -3,6 +3,7 @@ package academy.incidentradar.report;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import academy.incidentradar.model.LogRecord;
+import academy.incidentradar.stats.ResourceCount;
 import academy.incidentradar.stats.Statistics;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -32,7 +33,7 @@ class MarkdownReportGeneratorTest {
                 Map.of(200, 1L),
                 Map.of(),
                 Map.of(),
-                List.of(new ResourceReport("/a|b", 1)),
+                List.of(new ResourceCount("/a|b", 1)),
                 new ResponseSizeReport(100.0, 100, 100));
 
         String markdown = new MarkdownReportGenerator().generate(reportData);
@@ -64,7 +65,7 @@ class MarkdownReportGeneratorTest {
                 Map.of(200, 2L, 404, 1L, 500, 1L),
                 Map.of(),
                 Map.of(),
-                List.of(new ResourceReport("/a", 2), new ResourceReport("/b", 1)),
+                List.of(new ResourceCount("/a", 2), new ResourceCount("/b", 1)),
                 new ResponseSizeReport(100.0, 200, 150));
 
         String report = new MarkdownReportGenerator().generate(reportData);

@@ -3,6 +3,7 @@ package academy.incidentradar.report;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import academy.incidentradar.model.LogRecord;
+import academy.incidentradar.stats.ResourceCount;
 import academy.incidentradar.stats.Statistics;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -54,7 +55,7 @@ class AdocReportGeneratorTest {
                 Map.of(200, 1L),
                 Map.of("HTTP|1.1", 1L),
                 Map.of(),
-                List.of(new ResourceReport("/a|b", 1)),
+                List.of(new ResourceCount("/a|b", 1)),
                 new ResponseSizeReport(100.0, 100, 100));
 
         String report = new AdocReportGenerator().generate(reportData);
