@@ -1,0 +1,51 @@
+package academy.moodcover.render;
+
+public final class ColorPalette {
+
+    private static final int SIZE = 256;
+    private static final int CHANNEL_COUNT = 3;
+    private static final int LAST_INDEX = SIZE - 1;
+
+    private static final int[][] WARM_STOPS = {
+        {0, 0, 0},
+        {120, 20, 10},
+        {220, 80, 20},
+        {255, 180, 60},
+        {255, 255, 200}
+    };
+
+    private final int[][] colors;
+
+    public ColorPalette() {
+        this.colors = generatePalette(WARM_STOPS);
+    }
+
+    public int getColor(int index) {
+        int safeIndex = Math.max(0, Math.min(LAST_INDEX, index));
+
+        int red = colors[safeIndex][0];
+        int green = colors[safeIndex][1];
+        int blue = colors[safeIndex][2];
+
+        return Rgb.pack(red, green, blue);
+    }
+
+    private int[][] generatePalette(int[][] stops) {
+        int[][] palette = new int[SIZE][CHANNEL_COUNT];
+
+        for (int i = 0; i < SIZE; i++) {
+            double position = (double) i / LAST_INDEX;
+            double scaledPosition = position * (stops.length - 1);
+
+            int segment = Math.min((int) scaledPosition, stops.length - 2);
+            double fraction = scaledPosition - segment;
+
+            for (int channel = 0; channel < CHANNEL_COUNT; channel++) {
+                palette[i][channel] = (int) Math.round(
+                        stops[segment][channel] + fraction * (stops[segment + 1][channel] - stops[segment][channel]));
+            }
+        }
+
+        return palette;
+    }
+}
