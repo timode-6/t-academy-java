@@ -94,7 +94,9 @@ class RenderConfigTest {
                         SEED,
                         Path.of("result.png"),
                         null,
-                        RenderFixtures.defaultVariations()));
+                        RenderFixtures.defaultVariations(),
+                        Palette.WARM,
+                        1));
     }
 
     @Test
@@ -109,7 +111,9 @@ class RenderConfigTest {
                         SEED,
                         Path.of("result.png"),
                         List.of(),
-                        RenderFixtures.defaultVariations()));
+                        RenderFixtures.defaultVariations(),
+                        Palette.WARM,
+                        1));
     }
 
     @Test
@@ -124,7 +128,9 @@ class RenderConfigTest {
                         SEED,
                         Path.of("result.png"),
                         RenderFixtures.sierpinskiAffines(),
-                        null));
+                        null,
+                        Palette.WARM,
+                        1));
     }
 
     @Test
@@ -139,7 +145,9 @@ class RenderConfigTest {
                         SEED,
                         Path.of("result.png"),
                         RenderFixtures.sierpinskiAffines(),
-                        List.of()));
+                        List.of(),
+                        Palette.WARM,
+                        1));
     }
 
     @Test
@@ -178,6 +186,8 @@ class RenderConfigTest {
                 SEED,
                 output,
                 RenderFixtures.sierpinskiAffines(),
-                RenderFixtures.defaultVariations());
+                RenderFixtures.defaultVariations(),
+                Palette.WARM,
+                1);
     }
 }

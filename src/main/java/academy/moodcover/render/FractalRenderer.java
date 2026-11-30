@@ -9,8 +9,12 @@ import java.util.List;
 import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
 import javax.imageio.ImageIO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class FractalRenderer {
+
+    private static final Logger LOG = LoggerFactory.getLogger(FractalRenderer.class);
 
     private static final int WARMUP_ITERATIONS = 20;
     private static final int MAX_PREPASS_ITERATIONS = 100_000;
@@ -52,7 +56,9 @@ public final class FractalRenderer {
         RandomGenerator.SplittableGenerator prepassRandom = random.split();
         RandomGenerator.SplittableGenerator renderRandom = random.split();
 
+        LOG.info("Определение границ области изображения");
         Viewport viewport = createViewport(config, prepassRandom);
+        LOG.info("Границы области определены; накопление {} точек", config.iterations());
         Histogram histogram = new Histogram(pixelCount);
 
         Point point = new Point(HALF, HALF);
@@ -62,7 +68,7 @@ public final class FractalRenderer {
         List<WeightedVariation> variations = config.variations();
 
         int affineCount = affines.size();
-        ColorPalette palette = new ColorPalette();
+        ColorPalette palette = new ColorPalette(config.palette());
 
         for (long iteration = 0; iteration < iterationCount; iteration++) {
             int affineIndex = renderRandom.nextInt(affineCount);
@@ -98,6 +104,7 @@ public final class FractalRenderer {
             histogram.add(pixelIndex, color);
         }
 
+        LOG.info("Накопление завершено; выполняется тональная коррекция");
         return createImage(width, height, histogram);
     }
 

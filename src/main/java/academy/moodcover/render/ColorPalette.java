@@ -14,10 +14,46 @@ public final class ColorPalette {
         {255, 255, 200}
     };
 
+    private static final int[][] COLD_STOPS = {
+        {0, 0, 20},
+        {0, 40, 120},
+        {20, 140, 200},
+        {120, 220, 255},
+        {240, 255, 255}
+    };
+
+    private static final int[][] NEON_STOPS = {
+        {10, 0, 30},
+        {120, 0, 180},
+        {255, 0, 120},
+        {0, 220, 255},
+        {255, 255, 0}
+    };
+
+    private static final int[][] PASTEL_STOPS = {
+        {40, 30, 70},
+        {180, 130, 180},
+        {240, 170, 180},
+        {180, 220, 220},
+        {255, 245, 220}
+    };
+
+    private static final int[][] MONO_STOPS = {
+        {0, 0, 0},
+        {60, 60, 60},
+        {120, 120, 120},
+        {190, 190, 190},
+        {255, 255, 255}
+    };
+
     private final int[][] colors;
 
-    public ColorPalette() {
-        this.colors = generatePalette(WARM_STOPS);
+    public ColorPalette(Palette palette) {
+        if (palette == null) {
+            throw new IllegalArgumentException("Палитра не должна быть null");
+        }
+
+        this.colors = generatePalette(getStops(palette));
     }
 
     public int getColor(int index) {
@@ -28,6 +64,16 @@ public final class ColorPalette {
         int blue = colors[safeIndex][2];
 
         return Rgb.pack(red, green, blue);
+    }
+
+    private int[][] getStops(Palette palette) {
+        return switch (palette) {
+            case WARM -> WARM_STOPS;
+            case COLD -> COLD_STOPS;
+            case NEON -> NEON_STOPS;
+            case PASTEL -> PASTEL_STOPS;
+            case MONO -> MONO_STOPS;
+        };
     }
 
     private int[][] generatePalette(int[][] stops) {

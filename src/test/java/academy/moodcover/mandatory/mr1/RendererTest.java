@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import academy.moodcover.render.AffineTransform;
 import academy.moodcover.render.FractalRenderer;
+import academy.moodcover.render.Palette;
 import academy.moodcover.render.Point;
 import academy.moodcover.render.RenderConfig;
 import academy.moodcover.render.Variation;
@@ -174,7 +175,9 @@ class RendererTest {
                 seed,
                 tempDir.resolve("result.png"),
                 RenderFixtures.sierpinskiAffines(),
-                RenderFixtures.defaultVariations());
+                RenderFixtures.defaultVariations(),
+                Palette.WARM,
+                1);
     }
 
     private int[] getPixels(BufferedImage image) {

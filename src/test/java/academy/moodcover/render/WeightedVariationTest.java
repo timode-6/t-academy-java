@@ -46,4 +46,39 @@ class WeightedVariationTest {
                 IllegalArgumentException.class,
                 () -> new WeightedVariation(Variation.LINEAR, Double.POSITIVE_INFINITY));
     }
+
+    @Test
+    @DisplayName("Разбирает название вариации без учёта регистра")
+    void parsesVariationName() {
+        WeightedVariation variation = WeightedVariation.parse("swirl", 1.5);
+
+        assertEquals(Variation.SWIRL, variation.variation());
+        assertEquals(1.5, variation.weight(), EPSILON);
+    }
+
+    @Test
+    @DisplayName("Разбирает название с пробелами по краям")
+    void parsesVariationNameWithWhitespace() {
+        WeightedVariation variation = WeightedVariation.parse("  HEART  ", 1.0);
+
+        assertEquals(Variation.HEART, variation.variation());
+    }
+
+    @Test
+    @DisplayName("Отклоняет неизвестную вариацию")
+    void rejectsUnknownVariation() {
+        assertThrows(IllegalArgumentException.class, () -> WeightedVariation.parse("UNKNOWN", 1.0));
+    }
+
+    @Test
+    @DisplayName("Отклоняет пустое название вариации")
+    void rejectsBlankVariationName() {
+        assertThrows(IllegalArgumentException.class, () -> WeightedVariation.parse("   ", 1.0));
+    }
+
+    @Test
+    @DisplayName("Отклоняет null вместо названия")
+    void rejectsNullVariationName() {
+        assertThrows(IllegalArgumentException.class, () -> WeightedVariation.parse(null, 1.0));
+    }
 }
