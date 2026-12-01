@@ -3,6 +3,19 @@ package academy.moodcover.render;
 import java.nio.file.Path;
 import java.util.List;
 
+/**
+ * Неизменяемая конфигурация генерации фрактального изображения
+ *
+ * <p>Параметры проверяются при создании конфигурации Списки преобразований копируются для защиты от внешних изменений
+ *
+ * @param width ширина изображения в пикселях
+ * @param height высота изображения в пикселях
+ * @param iterations количество итераций без учёта прогрева
+ * @param seed начальное значение генератора случайных чисел
+ * @param output путь к выходному PNG-файлу
+ * @param affines список аффинных преобразований
+ * @param variations список вариаций с соответствующими весами
+ */
 public record RenderConfig(
         int width,
         int height,
@@ -11,8 +24,6 @@ public record RenderConfig(
         Path output,
         List<AffineTransform> affines,
         List<WeightedVariation> variations) {
-
-    private static final long RENDERER_WARMUP_ITERATIONS = 20L;
 
     public RenderConfig {
         validateDimensions(width, height);
@@ -32,13 +43,21 @@ public record RenderConfig(
         }
     }
 
+    /**
+     * Проверяет допустимость количества итераций
+     *
+     * <p>Дополнительно проверяется, что прибавление прогревочных итераций не приведёт к переполнению типа long
+     *
+     * @param iterations количество основных итераций
+     * @throws IllegalArgumentException если количество итераций некорректно
+     */
     private static void validateIterations(long iterations) {
         if (iterations <= 0) {
             throw new IllegalArgumentException("Количество итераций должно быть положительным");
         }
 
         try {
-            Math.addExact(iterations, RENDERER_WARMUP_ITERATIONS);
+            Math.addExact(iterations, FractalRenderer.WARMUP_ITERATIONS);
         } catch (ArithmeticException exception) {
             throw new IllegalArgumentException("Количество итераций слишком велико", exception);
         }
