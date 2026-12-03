@@ -1,6 +1,7 @@
 package academy.moodcover;
 
-import academy.moodcover.config.ConfigLoader;
+import academy.moodcover.config.CliOptions;
+import academy.moodcover.config.ConfigResolver;
 import academy.moodcover.render.FractalRenderer;
 import academy.moodcover.render.RenderConfig;
 import org.slf4j.Logger;
@@ -23,14 +24,14 @@ public final class Main {
     }
 
     static int run(String[] args) {
-        ConfigLoader loader = new ConfigLoader();
-        CommandLine cli = new CommandLine(loader);
+        CliOptions options = new CliOptions();
+        CommandLine cli = new CommandLine(options);
         try {
             CommandLine.ParseResult parsed = cli.parseArgs(args);
             if (CommandLine.printHelpIfRequested(parsed)) {
                 return SUCCESS_EXIT_CODE;
             }
-            RenderConfig config = loader.resolve();
+            RenderConfig config = ConfigResolver.resolve(options);
             LOG.info(
                     "Рендеринг {}x{}, итераций: {}, seed: {}, запрошено потоков: {}",
                     config.width(),

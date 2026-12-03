@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import academy.moodcover.render.AffineTransform;
-import academy.moodcover.render.FunctionPresets;
 import academy.moodcover.render.Palette;
 import academy.moodcover.render.Preset;
 import academy.moodcover.render.Variation;
@@ -21,8 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-class ConfigLoaderTest {
-
+class ConfigResolverTest {
     @TempDir
     Path tempDir;
 
@@ -30,8 +28,8 @@ class ConfigLoaderTest {
     @EnumSource(Preset.class)
     void moodPresetSuppliesDefaults(Preset preset) {
         var config = ConfigTestSupport.load("--preset", preset.name().toLowerCase(Locale.ROOT));
-        assertThat(config.variations()).isEqualTo(FunctionPresets.variations(preset));
-        assertThat(config.affines()).isEqualTo(FunctionPresets.affines(preset));
+        assertThat(config.variations()).isEqualTo(preset.variations());
+        assertThat(config.affines()).isEqualTo(preset.affines());
         switch (preset) {
             case CHILL -> {
                 assertThat(config.palette()).isEqualTo(Palette.WARM);
@@ -135,6 +133,21 @@ class ConfigLoaderTest {
     void rejectsInvalidJsonValues(String value) throws IOException {
         Path file = writeConfig(value);
         assertThatThrownBy(() -> ConfigTestSupport.load("--config", file.toString()))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"width\":\"abc\"}", "{\"width\":-1}", "{\"width\":null}"})
+    void rejectsInvalidJsonEvenWhenCliOverridesWidth(String value) throws IOException {
+        Path file = writeConfig(value);
+        assertThatThrownBy(() -> ConfigTestSupport.load("--config", file.toString(), "--width", "800"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void rejectsInvalidJsonListsEvenWhenCliOverridesThem() throws IOException {
+        Path file = writeConfig("{\"functions\":[{\"name\":\"spiral\",\"weight\":1}]}");
+        assertThatThrownBy(() -> ConfigTestSupport.load("--config", file.toString(), "--functions", "linear:1"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

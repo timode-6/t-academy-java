@@ -3,7 +3,6 @@ package academy.moodcover.mandatory.mr2;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import academy.moodcover.render.AffineTransform;
-import academy.moodcover.render.FunctionPresets;
 import academy.moodcover.render.Palette;
 import academy.moodcover.render.Preset;
 import academy.moodcover.render.Variation;
@@ -124,8 +123,8 @@ class ConfigTest {
         assertThat(config.seed()).isEqualTo(17L);
         assertThat(config.output()).isEqualTo(Path.of("result.png"));
         assertThat(config.palette()).isEqualTo(Palette.WARM);
-        assertThat(config.variations()).isEqualTo(FunctionPresets.variations(Preset.CHILL));
-        assertThat(config.affines()).isEqualTo(FunctionPresets.affines(Preset.CHILL));
+        assertThat(config.variations()).isEqualTo(Preset.CHILL.variations());
+        assertThat(config.affines()).isEqualTo(Preset.CHILL.affines());
         assertThat(ConfigTestSupport.load().seed()).isEqualTo(5L);
     }
 

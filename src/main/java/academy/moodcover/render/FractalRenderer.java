@@ -22,6 +22,8 @@ public final class FractalRenderer {
 
     private static final Logger LOG = LoggerFactory.getLogger(FractalRenderer.class);
 
+    private static final int PROGRESS_PARTS = 10;
+
     static final int WARMUP_ITERATIONS = 20;
     private static final int MAX_PREPASS_ITERATIONS = 100_000;
 
@@ -103,7 +105,15 @@ public final class FractalRenderer {
         int affineCount = affines.size();
         ColorPalette palette = new ColorPalette(config.palette());
 
+        long progressInterval = (config.iterations() - 1) / PROGRESS_PARTS + 1;
         for (long iteration = 0; iteration < iterationCount; iteration++) {
+
+            long completedIterations = iteration - WARMUP_ITERATIONS;
+
+            if (completedIterations > 0 && completedIterations % progressInterval == 0) {
+                LOG.info("Выполнено {} из {} итераций", completedIterations, config.iterations());
+            }
+
             int affineIndex = renderRandom.nextInt(affineCount);
 
             point = affines.get(affineIndex).apply(point);
@@ -137,7 +147,10 @@ public final class FractalRenderer {
             histogram.add(pixelIndex, color);
         }
 
-        LOG.info("Накопление завершено; выполняется тональная коррекция");
+        LOG.info(
+                "Выполнено {} из {} итераций; выполняется тональная коррекция",
+                config.iterations(),
+                config.iterations());
         return createImage(width, height, histogram);
     }
 

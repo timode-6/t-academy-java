@@ -1,6 +1,6 @@
 package academy.moodcover.render;
 
-import java.util.Locale;
+import org.jspecify.annotations.Nullable;
 
 public enum Palette {
     WARM,
@@ -9,15 +9,7 @@ public enum Palette {
     PASTEL,
     MONO;
 
-    public static Palette parse(String name) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Название палитры (palette) не должно быть пустым");
-        }
-
-        try {
-            return Palette.valueOf(name.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("Неизвестная палитра (palette): " + name, exception);
-        }
+    public static Palette parse(@Nullable String name) {
+        return EnumParser.parse(Palette.class, name, "Неизвестная палитра (palette): ");
     }
 }

@@ -1,5 +1,7 @@
 package academy.moodcover.render;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Набор вариаций, к-е применяются при генерации фрактального изображения
  *
@@ -94,6 +96,16 @@ public enum Variation {
 
     private static final double EPSILON = 1e-12;
 
+    /**
+     * Определяет вариацию по её названию без учёта регистра.
+     *
+     * @param name название вариации
+     * @return соответствующая вариация
+     * @throws IllegalArgumentException если название пустое или неизвестное
+     */
+    public static Variation parse(@Nullable String name) {
+        return EnumParser.parse(Variation.class, name, "unknown transformation: ");
+    }
     /**
      * Применяет выбранную вариацию к текущей точке
      *

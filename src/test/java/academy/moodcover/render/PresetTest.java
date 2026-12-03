@@ -8,13 +8,13 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class FunctionPresetsTest {
+class PresetTest {
 
     @Test
     @DisplayName("Каждый пресет содержит аффинные преобразования")
     void everyPresetHasAffines() {
         for (Preset preset : Preset.values()) {
-            List<AffineTransform> affines = FunctionPresets.affines(preset);
+            List<AffineTransform> affines = preset.affines();
 
             assertNotNull(affines);
             assertTrue(!affines.isEmpty());
@@ -26,7 +26,7 @@ class FunctionPresetsTest {
     @DisplayName("Каждый пресет содержит корректные вариации")
     void everyPresetHasValidVariations() {
         for (Preset preset : Preset.values()) {
-            List<WeightedVariation> variations = FunctionPresets.variations(preset);
+            List<WeightedVariation> variations = preset.variations();
 
             assertNotNull(variations);
             assertTrue(!variations.isEmpty());
@@ -37,18 +37,6 @@ class FunctionPresetsTest {
                 assertTrue(variation.weight() > 0);
             }
         }
-    }
-
-    @Test
-    @DisplayName("Отклоняет null вместо пресета при получении преобразований")
-    void rejectsNullPresetForAffines() {
-        assertThrows(IllegalArgumentException.class, () -> FunctionPresets.affines(null));
-    }
-
-    @Test
-    @DisplayName("Отклоняет null вместо пресета при получении вариаций")
-    void rejectsNullPresetForVariations() {
-        assertThrows(IllegalArgumentException.class, () -> FunctionPresets.variations(null));
     }
 
     @Test

@@ -1,152 +1,140 @@
 package academy.moodcover.config;
 
 import academy.moodcover.render.AffineTransform;
+import academy.moodcover.render.Palette;
+import academy.moodcover.render.Preset;
+import academy.moodcover.render.RenderConfig;
+import academy.moodcover.render.Variation;
 import academy.moodcover.render.WeightedVariation;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
+/** Типизированные параметры JSON; null означает отсутствие поля, а не явный null в файле. */
 final class JsonConfig {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper()
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-            .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY);
-    private static final Set<String> FIELDS = Set.of(
-            "width",
-            "height",
-            "iterations",
-            "seed",
-            "threads",
-            "output",
-            "preset",
-            "palette",
-            "functions",
-            "affineParams");
-    private static final Set<String> FUNCTION_FIELDS = Set.of("name", "weight");
-    private static final Set<String> AFFINE_FIELDS = Set.of("a", "b", "c", "d", "e", "f");
+    @JsonSetter(nulls = Nulls.FAIL)
+    private @Nullable Integer width;
 
-    private final JsonNode root;
+    @JsonSetter(nulls = Nulls.FAIL)
+    private @Nullable Integer height;
 
-    private JsonConfig(JsonNode root) {
-        checkFields(root, FIELDS, "config");
-        this.root = root;
+    @JsonSetter(nulls = Nulls.FAIL)
+    private @Nullable Long iterations;
+
+    @JsonSetter(nulls = Nulls.FAIL)
+    private @Nullable Long seed;
+
+    @JsonSetter(nulls = Nulls.FAIL)
+    private @Nullable Integer threads;
+
+    private @Nullable Path output;
+    private @Nullable Preset preset;
+    private @Nullable Palette palette;
+    private @Nullable List<WeightedVariation> functions;
+    private @Nullable List<AffineTransform> affines;
+
+    @JsonSetter(value = "output", nulls = Nulls.FAIL)
+    void setOutput(String value) {
+        output = Path.of(value);
     }
 
-    static JsonConfig empty() {
-        return new JsonConfig(MAPPER.createObjectNode());
+    @JsonSetter(value = "preset", nulls = Nulls.FAIL)
+    void setPreset(String value) {
+        preset = Preset.parse(value);
     }
 
-    static JsonConfig read(Path path) {
-        try {
-            JsonNode root = MAPPER.readTree(path.toFile());
-            if (root == null || !root.isObject()) {
-                throw new IllegalArgumentException("JSON config must be an object: " + path);
-            }
-            return new JsonConfig(root);
-        } catch (IOException exception) {
-            throw new IllegalArgumentException(
-                    "Cannot read JSON config: " + path + ": " + exception.getMessage(), exception);
-        }
+    @JsonSetter(value = "palette", nulls = Nulls.FAIL)
+    void setPalette(String value) {
+        palette = Palette.parse(value);
     }
 
-    String text(String key, String fallback) {
-        JsonNode node = root.path(key);
-        return node.isMissingNode() ? fallback : requireText(node, key);
+    @JsonSetter(value = "functions", nulls = Nulls.FAIL, contentNulls = Nulls.FAIL)
+    void setFunctions(List<FunctionEntry> values) {
+        if (values.isEmpty()) {
+            throw new IllegalArgumentException("Список вариаций (functions) не должен быть пустым");
+        }
+        functions = values.stream().map(FunctionEntry::toVariation).toList();
     }
 
-    int integer(String key, int fallback) {
-        JsonNode node = root.path(key);
-        if (node.isMissingNode()) {
-            return fallback;
+    @JsonSetter(value = "affineParams", nulls = Nulls.FAIL, contentNulls = Nulls.FAIL)
+    void setAffines(List<AffineTransform> values) {
+        if (values.isEmpty()) {
+            throw new IllegalArgumentException("Список преобразований (affineParams) не должен быть пустым");
         }
-        if (!node.isIntegralNumber() || !node.canConvertToInt()) {
-            throw new IllegalArgumentException(key + " must be an integer");
-        }
-        return node.intValue();
-    }
-
-    long longNumber(String key, long fallback) {
-        JsonNode node = root.path(key);
-        if (node.isMissingNode()) {
-            return fallback;
-        }
-        if (!node.isIntegralNumber() || !node.canConvertToLong()) {
-            throw new IllegalArgumentException(key + " must be an integer");
-        }
-        return node.longValue();
-    }
-
-    List<WeightedVariation> functions(List<WeightedVariation> fallback) {
-        JsonNode node = root.path("functions");
-        if (node.isMissingNode()) {
-            return fallback;
-        }
-        requireArray(node, "functions");
-        List<WeightedVariation> result = new ArrayList<>();
-        for (JsonNode function : node) {
-            checkFields(function, FUNCTION_FIELDS, "functions entry");
-            result.add(WeightedVariation.parse(
-                    requireText(function.path("name"), "functions.name"),
-                    requireNumber(function.path("weight"), "functions.weight")));
-        }
-        return List.copyOf(result);
-    }
-
-    List<AffineTransform> affines(List<AffineTransform> fallback) {
-        JsonNode node = root.path("affineParams");
-        if (node.isMissingNode()) {
-            return fallback;
-        }
-        requireArray(node, "affineParams");
-        List<AffineTransform> result = new ArrayList<>();
-        for (JsonNode affine : node) {
-            checkFields(affine, AFFINE_FIELDS, "affineParams entry");
-            result.add(new AffineTransform(
-                    requireNumber(affine.path("a"), "affineParams.a"),
-                    requireNumber(affine.path("b"), "affineParams.b"),
-                    requireNumber(affine.path("c"), "affineParams.c"),
-                    requireNumber(affine.path("d"), "affineParams.d"),
-                    requireNumber(affine.path("e"), "affineParams.e"),
-                    requireNumber(affine.path("f"), "affineParams.f")));
-        }
-        return List.copyOf(result);
-    }
-
-    private static void checkFields(JsonNode node, Set<String> fields, String label) {
-        if (!node.isObject()) {
-            throw new IllegalArgumentException(label + " must be an object");
-        }
-        var names = node.fieldNames();
-        while (names.hasNext()) {
-            String name = names.next();
-            if (!fields.contains(name)) {
-                throw new IllegalArgumentException("Unknown field in " + label + ": " + name);
+        for (AffineTransform affine : values) {
+            if (!Double.isFinite(affine.a())
+                    || !Double.isFinite(affine.b())
+                    || !Double.isFinite(affine.c())
+                    || !Double.isFinite(affine.d())
+                    || !Double.isFinite(affine.e())
+                    || !Double.isFinite(affine.f())) {
+                throw new IllegalArgumentException("Коэффициенты affineParams должны быть конечными числами");
             }
         }
+        affines = List.copyOf(values);
     }
 
-    private static void requireArray(JsonNode node, String label) {
-        if (!node.isArray() || node.isEmpty()) {
-            throw new IllegalArgumentException(label + " must be a non-empty array");
-        }
+    /** Проверяет все заданные скалярные поля до применения CLI. */
+    void validate() {
+        RenderConfig.validateParameters(width, height, iterations, threads, output);
     }
 
-    private static String requireText(JsonNode node, String label) {
-        if (!node.isTextual() || node.asText().isBlank()) {
-            throw new IllegalArgumentException(label + " must be a non-empty string");
-        }
-        return node.asText();
+    @Nullable
+    Integer width() {
+        return width;
     }
 
-    private static double requireNumber(JsonNode node, String label) {
-        if (!node.isNumber() || !Double.isFinite(node.doubleValue())) {
-            throw new IllegalArgumentException(label + " must be a finite number");
+    @Nullable
+    Integer height() {
+        return height;
+    }
+
+    @Nullable
+    Long iterations() {
+        return iterations;
+    }
+
+    @Nullable
+    Long seed() {
+        return seed;
+    }
+
+    @Nullable
+    Integer threads() {
+        return threads;
+    }
+
+    @Nullable
+    Path output() {
+        return output;
+    }
+
+    @Nullable
+    Preset preset() {
+        return preset;
+    }
+
+    @Nullable
+    Palette palette() {
+        return palette;
+    }
+
+    @Nullable
+    List<WeightedVariation> functions() {
+        return functions;
+    }
+
+    @Nullable
+    List<AffineTransform> affines() {
+        return affines;
+    }
+
+    private record FunctionEntry(String name, double weight) {
+        WeightedVariation toVariation() {
+            return new WeightedVariation(Variation.parse(name), weight);
         }
-        return node.doubleValue();
     }
 }

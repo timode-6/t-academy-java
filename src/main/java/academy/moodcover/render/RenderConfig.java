@@ -2,6 +2,7 @@ package academy.moodcover.render;
 
 import java.nio.file.Path;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Неизменяемая конфигурация генерации фрактального изображения
@@ -28,27 +29,55 @@ public record RenderConfig(
         int threads) {
 
     public RenderConfig {
-        validateDimensions(width, height);
-        if (threads <= 0) {
-            throw new IllegalArgumentException("Число потоков (threads) должно быть положительным");
+        validateParameters(width, height, iterations, threads, output);
+
+        if (output == null) {
+            throw new IllegalArgumentException("Путь к выходному файлу не должен быть null");
         }
-        validateIterations(iterations);
-        validateOutput(output);
+
         validateAffines(affines);
         validateVariations(variations);
         validatePalette(palette);
-        validateImageSize(width, height);
 
         affines = List.copyOf(affines);
         variations = List.copyOf(variations);
     }
 
-    private static void validateDimensions(int width, int height) {
-        if (width <= 0) {
+    /**
+     * Проверяет заданные параметры конфигурации.
+     *
+     * <p>Отсутствующие параметры не проверяются. Метод используется при загрузке JSON и при создании итоговой
+     * конфигурации рендеринга.
+     */
+    public static void validateParameters(
+            @Nullable Integer width,
+            @Nullable Integer height,
+            @Nullable Long iterations,
+            @Nullable Integer threads,
+            @Nullable Path output) {
+
+        if (width != null && width <= 0) {
             throw new IllegalArgumentException("Ширина (width) должна быть положительной");
         }
-        if (height <= 0) {
+
+        if (height != null && height <= 0) {
             throw new IllegalArgumentException("Высота (height) должна быть положительной");
+        }
+
+        if (threads != null && threads <= 0) {
+            throw new IllegalArgumentException("Число потоков (threads) должно быть положительным");
+        }
+
+        if (iterations != null) {
+            validateIterations(iterations);
+        }
+
+        if (output != null) {
+            validateOutput(output);
+        }
+
+        if (width != null && height != null) {
+            validateImageSize(width, height);
         }
     }
 
