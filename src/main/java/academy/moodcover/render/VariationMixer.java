@@ -5,7 +5,17 @@ import java.util.List;
 public final class VariationMixer {
 
     private VariationMixer() {}
-
+    /**
+     * Применяет все заданные вариации к исходной точке и вычисляет взвешенное среднее полученных координат
+     *
+     * <p>Нормализация по сумме весов позволяет задавать относительный вклад каждой вариации без требования, чтобы сумма
+     * весов была равна единице
+     *
+     * @param point исходная точка
+     * @param variations список вариаций с соответствующими весами
+     * @return точка, полученная смешиванием результатов вариаций
+     * @throws IllegalArgumentException если входные параметры некорректны
+     */
     public static Point apply(Point point, List<WeightedVariation> variations) {
         if (point == null) {
             throw new IllegalArgumentException("Точка не должна быть null");

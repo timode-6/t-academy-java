@@ -12,11 +12,17 @@ import javax.imageio.ImageIO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Однопоточный рендерер фрактальных изображений на основе алгоритма Chaos Game
+ *
+ * <p>Генерация состоит из трёх этапов: определения границ фрактала, накопления попаданий и цветовых компонентов в
+ * гистограмме, преобразования гистограммы в итоговое изображение
+ */
 public final class FractalRenderer {
 
     private static final Logger LOG = LoggerFactory.getLogger(FractalRenderer.class);
 
-    private static final int WARMUP_ITERATIONS = 20;
+    static final int WARMUP_ITERATIONS = 20;
     private static final int MAX_PREPASS_ITERATIONS = 100_000;
 
     private static final double HALF = 0.5;
@@ -29,6 +35,16 @@ public final class FractalRenderer {
     private static final int COLOR_MAX = 255;
     private static final int COLOR_RANGE = COLOR_MAX - COLOR_MIN;
 
+    /**
+     * Генерирует фрактальное изображение с использованием заданной конфигурации
+     *
+     * <p>Генератор случайных чисел инициализируется значением seed, что обеспечивает воспроизводимость результата при
+     * одинаковых параметрах
+     *
+     * @param config конфигурация рендеринга
+     * @return сгенерированное изображение
+     * @throws IllegalArgumentException если конфигурация равна null
+     */
     public BufferedImage render(RenderConfig config) {
         if (config == null) {
             throw new IllegalArgumentException("Конфигурация не должна быть null");
@@ -37,6 +53,23 @@ public final class FractalRenderer {
         return render(config, new SplittableRandom(config.seed()));
     }
 
+    /**
+     * Выполняет основной цикл генерации фрактала
+     *
+     * <p>На каждой итерации к текущей точке применяется случайно выбранное аффинное преобразование, после чего
+     * результаты вариаций смешиваются с учётом их весов
+     *
+     * <p>Цвет точки определяется индексом выбранного аффинного преобразования и предыдущим цветовым индексом. После
+     * прогревочных итераций координаты переводятся в пиксели, а попадания накапливаются в гистограмме
+     *
+     * <p>Предварительный и основной проходы используют отдельные генераторы случайных чисел, чтобы предварительный
+     * проход не изменял последовательность случайных чисел основного прохода
+     *
+     * @param config конфигурация рендеринга
+     * @param random генератор случайных чисел
+     * @return сгенерированное изображение
+     * @throws IllegalArgumentException если конфигурация или генератор равны null
+     */
     public BufferedImage render(RenderConfig config, RandomGenerator.SplittableGenerator random) {
 
         if (config == null) {
@@ -108,6 +141,18 @@ public final class FractalRenderer {
         return createImage(width, height, histogram);
     }
 
+    /**
+     * Формирует область отображения фрактала на основе найденных границ
+     *
+     * <p>К границам добавляются отступы, чтобы фрактал не прилегал вплотную к краям изображения. Затем область
+     * расширяется с учётом соотношения сторон изображения для сохранения пропорций фрактала.
+     *
+     * <p>Минимальный размер области ограничен положительным значением, чтобы избежать вырожденных границ
+     *
+     * @param config конфигурация рендеринга
+     * @param random генератор случайных чисел для предварительного прохода
+     * @return область отображения фрактала
+     */
     private Viewport createViewport(RenderConfig config, RandomGenerator.SplittableGenerator random) {
 
         Bounds bounds = findBounds(config, random);
@@ -141,7 +186,17 @@ public final class FractalRenderer {
 
         return new Viewport(config.width(), config.height(), minX, maxX, minY, maxY);
     }
-
+    /**
+     * Определяет границы фрактала с помощью предварительного прохода алгоритма Chaos Game
+     *
+     * <p>Первые итерации отбрасываются, чтоб уменьшить влияние начального положения точки. Для определения границ
+     * используются 1-й и 99-й процентили координат. Это позволяет уменьшить влияние выбросов на масштаб итогового
+     * изображения
+     *
+     * @param config конфигурация рендеринга
+     * @param random генератор случайных чисел для предварительного прохода
+     * @return границы области, содержащей основную часть фрактала
+     */
     private Bounds findBounds(RenderConfig config, RandomGenerator.SplittableGenerator random) {
 
         int sampleCount = (int) Math.min(config.iterations(), MAX_PREPASS_ITERATIONS);
@@ -197,6 +252,18 @@ public final class FractalRenderer {
                 xCoordinates[lowerIndex], xCoordinates[upperIndex], yCoordinates[lowerIndex], yCoordinates[upperIndex]);
     }
 
+    /**
+     * Преобразует накопленную гистограмму в итоговое rgb-изображение
+     *
+     * <p>Цвет каждого пикселя определяется усреднением накопленных цветовых компонентов. Яркость рассчитывается с
+     * использованием логарифмической нормализации плотности попаданий, чтобы области с меньшей плотностью оставались
+     * различимыми
+     *
+     * @param width ширина изображения
+     * @param height высота изображения
+     * @param histogram накопленная гистограмма попаданий
+     * @return итоговое изображение
+     */
     BufferedImage createImage(int width, int height, Histogram histogram) {
 
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);

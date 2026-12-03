@@ -1,18 +1,30 @@
 package academy.moodcover.render;
 
+/**
+ * Набор вариаций, к-е применяются при генерации фрактального изображения
+ *
+ * <p>Вариация преобразует координаты точки после применения аффинного преобразования. Различные вариации позволяют
+ * получать разные геометрические формы фрактала.
+ *
+ * <p>В формулах {@code r} обозначает расстояние от точки до начала координат, а {@code theta} -- угол, вычисляемый как
+ * {@code atan2(x, y)}
+ */
 public enum Variation {
+    /** Оставляет координаты точки без изменений */
     LINEAR {
         @Override
         public Point apply(Point point) {
             return point;
         }
     },
+    /** Применяет синус к каждой координате точки */
     SINUSOIDAL {
         @Override
         public Point apply(Point point) {
             return new Point(Math.sin(point.x()), Math.sin(point.y()));
         }
     },
+    /** Масштабирует координаты обратно пропорционально квадрату расстояния до начала координат */
     SPHERICAL {
         @Override
         public Point apply(Point point) {
@@ -25,6 +37,7 @@ public enum Variation {
             return new Point(point.x() / r2, point.y() / r2);
         }
     },
+    /** Закручивает точки вокруг начала координат в зависимости от расстояния до него */
     SWIRL {
         @Override
         public Point apply(Point point) {
@@ -35,6 +48,7 @@ public enum Variation {
                     point.x() * Math.cos(r2) + point.y() * Math.sin(r2));
         }
     },
+    /** Удваивает полярный угол точки с сохранением расстояния до начала координат */
     HORSESHOE {
         @Override
         public Point apply(Point point) {
@@ -47,6 +61,7 @@ public enum Variation {
             return new Point((point.x() - point.y()) * (point.x() + point.y()) / r, 2 * point.x() * point.y() / r);
         }
     },
+    /** Преобразует угол и радиус точки в декартовы координаты */
     POLAR {
         @Override
         public Point apply(Point point) {
@@ -56,6 +71,7 @@ public enum Variation {
             return new Point(theta / Math.PI, r - 1);
         }
     },
+    /** Преобразует точку в зависимости от произведения её радиуса и полярного угла */
     HEART {
         @Override
         public Point apply(Point point) {
@@ -65,6 +81,7 @@ public enum Variation {
             return new Point(r * Math.sin(theta * r), -r * Math.cos(theta * r));
         }
     },
+    /** Преобразует точку с использованием периодических функций радиуса и нормализованного угла */
     DISK {
         @Override
         public Point apply(Point point) {
@@ -77,5 +94,11 @@ public enum Variation {
 
     private static final double EPSILON = 1e-12;
 
+    /**
+     * Применяет выбранную вариацию к текущей точке
+     *
+     * @param point исходная точка
+     * @return результат преобразования
+     */
     public abstract Point apply(Point point);
 }
