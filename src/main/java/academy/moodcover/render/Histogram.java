@@ -52,6 +52,34 @@ public final class Histogram {
         maxHits = Math.max(maxHits, hits[pixelIndex]);
     }
 
+    /**
+     * Объединяет данные другой гистограммы с текущей.
+     *
+     * <p>Количество попаданий и суммы цветовых компонентов складываются с проверкой переполнения.
+     *
+     * @param other гистограмма для объединения
+     * @throws IllegalArgumentException если гистограмма равна null или имеет другой размер
+     * @throws ArithmeticException если происходит переполнение
+     */
+    public void merge(Histogram other) {
+        if (other == null) {
+            throw new IllegalArgumentException("Гистограмма не должна быть null");
+        }
+
+        if (other.size() != size()) {
+            throw new IllegalArgumentException("Размеры гистограмм должны совпадать");
+        }
+
+        for (int i = 0; i < hits.length; i++) {
+            hits[i] = Math.addExact(hits[i], other.hits[i]);
+            red[i] = Math.addExact(red[i], other.red[i]);
+            green[i] = Math.addExact(green[i], other.green[i]);
+            blue[i] = Math.addExact(blue[i], other.blue[i]);
+
+            maxHits = Math.max(maxHits, hits[i]);
+        }
+    }
+
     public int size() {
         return hits.length;
     }

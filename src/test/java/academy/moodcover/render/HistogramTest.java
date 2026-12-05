@@ -81,4 +81,79 @@ class HistogramTest {
 
         assertThrows(IllegalArgumentException.class, () -> histogram.add(PIXEL_COUNT, FIRST_COLOR));
     }
+
+    @Test
+    @DisplayName("Объединяет попадания и цветовые компоненты гистограмм")
+    void mergesHistograms() {
+        Histogram first = new Histogram(PIXEL_COUNT);
+        Histogram second = new Histogram(PIXEL_COUNT);
+
+        first.add(PIXEL_INDEX, FIRST_COLOR);
+        first.add(PIXEL_INDEX, FIRST_COLOR);
+
+        second.add(PIXEL_INDEX, SECOND_COLOR);
+        second.add(PIXEL_INDEX, SECOND_COLOR);
+        second.add(PIXEL_INDEX, SECOND_COLOR);
+
+        first.merge(second);
+
+        assertEquals(5, first.getHits(PIXEL_INDEX));
+        assertEquals(2 * 0x12 + 3 * 0x65, first.getRed(PIXEL_INDEX));
+        assertEquals(2 * 0x34 + 3 * 0x43, first.getGreen(PIXEL_INDEX));
+        assertEquals(2 * 0x56 + 3 * 0x21, first.getBlue(PIXEL_INDEX));
+        assertEquals(5, first.getMaxHits());
+    }
+
+    @Test
+    @DisplayName("Пересчитывает максимум при объединении гистограмм")
+    void recalculatesMaxHitsAfterMerge() {
+        Histogram first = new Histogram(PIXEL_COUNT);
+        Histogram second = new Histogram(PIXEL_COUNT);
+
+        first.add(1, FIRST_COLOR);
+        first.add(1, FIRST_COLOR);
+
+        second.add(1, SECOND_COLOR);
+        second.add(1, SECOND_COLOR);
+        second.add(1, SECOND_COLOR);
+
+        second.add(2, SECOND_COLOR);
+
+        first.merge(second);
+
+        assertEquals(5, first.getMaxHits());
+        assertEquals(5, first.getHits(1));
+    }
+
+    @Test
+    @DisplayName("Отклоняет гистограмму другого размера")
+    void rejectsDifferentHistogramSizes() {
+        Histogram first = new Histogram(PIXEL_COUNT);
+        Histogram second = new Histogram(PIXEL_COUNT + 1);
+
+        assertThrows(IllegalArgumentException.class, () -> first.merge(second));
+    }
+
+    @Test
+    @DisplayName("Не суммирует максимумы гистограмм для разных пикселей")
+    void doesNotSumMaxHitsForDifferentPixels() {
+        Histogram first = new Histogram(PIXEL_COUNT);
+        Histogram second = new Histogram(PIXEL_COUNT);
+
+        int otherPixelIndex = PIXEL_INDEX + 1;
+
+        for (int i = 0; i < 5; i++) {
+            first.add(PIXEL_INDEX, FIRST_COLOR);
+        }
+
+        for (int i = 0; i < 4; i++) {
+            second.add(otherPixelIndex, SECOND_COLOR);
+        }
+
+        first.merge(second);
+
+        assertEquals(5, first.getHits(PIXEL_INDEX));
+        assertEquals(4, first.getHits(otherPixelIndex));
+        assertEquals(5, first.getMaxHits());
+    }
 }

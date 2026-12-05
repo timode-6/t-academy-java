@@ -31,4 +31,22 @@ class FractalRendererTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("Равномерно распределяет итерации между потоками")
+    void distributesIterationsEvenly() {
+        assertEquals(2L, FractalRenderer.iterationsForWorker(8L, 4, 0));
+        assertEquals(2L, FractalRenderer.iterationsForWorker(8L, 4, 1));
+        assertEquals(2L, FractalRenderer.iterationsForWorker(8L, 4, 2));
+        assertEquals(2L, FractalRenderer.iterationsForWorker(8L, 4, 3));
+    }
+
+    @Test
+    @DisplayName("Распределяет остаток итераций без потерь")
+    void distributesRemainingIterations() {
+        assertEquals(3L, FractalRenderer.iterationsForWorker(10L, 4, 0));
+        assertEquals(3L, FractalRenderer.iterationsForWorker(10L, 4, 1));
+        assertEquals(2L, FractalRenderer.iterationsForWorker(10L, 4, 2));
+        assertEquals(2L, FractalRenderer.iterationsForWorker(10L, 4, 3));
+    }
 }

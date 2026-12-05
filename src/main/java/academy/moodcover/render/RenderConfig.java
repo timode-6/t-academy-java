@@ -28,6 +28,8 @@ public record RenderConfig(
         Palette palette,
         int threads) {
 
+    private static final int MAX_THREADS = 64;
+
     public RenderConfig {
         validateParameters(width, height, iterations, threads, output);
 
@@ -43,6 +45,31 @@ public record RenderConfig(
         variations = List.copyOf(variations);
     }
 
+    /**
+     * Создаёт конфигурацию с другим количеством потоков и путём вывода.
+     *
+     * @param threads количество потоков
+     * @param output путь к выходному PNG-файлу
+     * @return новая конфигурация рендеринга
+     */
+    public RenderConfig withThreadsAndOutput(int threads, Path output) {
+        return new RenderConfig(width, height, iterations, seed, output, affines, variations, palette, threads);
+    }
+
+    /**
+     * Проверяет допустимое количество потоков рендеринга.
+     *
+     * @param threads количество потоков
+     */
+    public static void validateThreads(int threads) {
+        if (threads <= 0) {
+            throw new IllegalArgumentException("Число потоков (threads) должно быть положительным");
+        }
+
+        if (threads > MAX_THREADS) {
+            throw new IllegalArgumentException("Число потоков (threads) не должно превышать " + MAX_THREADS);
+        }
+    }
     /**
      * Проверяет заданные параметры конфигурации.
      *
@@ -64,8 +91,8 @@ public record RenderConfig(
             throw new IllegalArgumentException("Высота (height) должна быть положительной");
         }
 
-        if (threads != null && threads <= 0) {
-            throw new IllegalArgumentException("Число потоков (threads) должно быть положительным");
+        if (threads != null) {
+            validateThreads(threads);
         }
 
         if (iterations != null) {

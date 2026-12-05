@@ -6,6 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -64,30 +66,47 @@ public final class CliRunner {
     public static Result run(Path workingDirectory, String stdin, String... args) {
         var command = buildCommand(args);
         var processBuilder = new ProcessBuilder(command);
+
         if (workingDirectory != null) {
             processBuilder.directory(workingDirectory.toFile());
         }
 
         try {
             var process = processBuilder.start();
-            writeStdin(process, stdin);
 
-            var stdout = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-            var stderr = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
+            try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+                try {
+                    var stdoutFuture = executor.submit(
+                            () -> new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
 
-            if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-                process.destroyForcibly();
-                throw new IllegalStateException(
-                        "Программа не завершилась за %d с — похоже, ждёт ввода, которого нет.%nstdout:%n%s"
-                                .formatted(TIMEOUT_SECONDS, stdout));
+                    var stderrFuture = executor.submit(
+                            () -> new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8));
+
+                    var stdinFuture = executor.submit(() -> {
+                        writeStdin(process, stdin);
+                        return null;
+                    });
+
+                    if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("Программа не завершилась за %d с".formatted(TIMEOUT_SECONDS));
+                    }
+
+                    stdinFuture.get();
+
+                    return new Result(process.exitValue(), stdoutFuture.get(), stderrFuture.get());
+                } finally {
+                    if (process.isAlive()) {
+                        process.destroyForcibly();
+                    }
+                }
             }
-
-            return new Result(process.exitValue(), stdout, stderr);
         } catch (IOException e) {
             throw new UncheckedIOException("Не удалось запустить программу: " + String.join(" ", command), e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Запуск программы прерван", e);
+        } catch (ExecutionException e) {
+            throw new IllegalStateException("Ошибка обмена данными с процессом", e.getCause());
         }
     }
 

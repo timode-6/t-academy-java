@@ -17,6 +17,11 @@ public final class ConfigResolver {
     private ConfigResolver() {}
 
     public static RenderConfig resolve(CliOptions cli) {
+        return resolve(cli.common(), cli.threads(), cli.output());
+    }
+
+    private static RenderConfig resolve(CommonCliOptions cli, @Nullable Integer threads, @Nullable String output) {
+
         Path configPath = cli.configPath();
         JsonConfig json = configPath == null ? new JsonConfig() : JsonConfigReader.read(configPath);
         String presetName = cli.preset();
@@ -34,7 +39,6 @@ public final class ConfigResolver {
                 affineParams == null ? null : CliValueParser.parseAffines(affineParams),
                 json.affines(),
                 preset.affines());
-        String output = cli.output();
         return new RenderConfig(
                 choose(cli.width(), json.width(), preset.width()),
                 choose(cli.height(), json.height(), preset.height()),
@@ -44,7 +48,11 @@ public final class ConfigResolver {
                 affines,
                 variations,
                 palette,
-                choose(cli.threads(), json.threads(), 1));
+                choose(threads, json.threads(), 1));
+    }
+
+    public static RenderConfig resolve(BenchmarkOptions options) {
+        return resolve(options.common(), 1, null);
     }
 
     private static <T> T choose(@Nullable T cli, @Nullable T json, T fallback) {

@@ -1,6 +1,7 @@
 package academy.moodcover.config;
 
 import academy.moodcover.render.AffineTransform;
+import academy.moodcover.render.RenderConfig;
 import academy.moodcover.render.Variation;
 import academy.moodcover.render.WeightedVariation;
 import java.util.ArrayList;
@@ -48,6 +49,38 @@ final class CliValueParser {
     @SuppressWarnings("checkstyle:MagicNumber") // Индексы соответствуют коэффициентам a,b,c,d,e,f.
     private static AffineTransform toAffine(double[] c) {
         return new AffineTransform(c[0], c[1], c[2], c[3], c[4], c[5]);
+    }
+
+    static List<Integer> parseThreadCounts(String value) {
+        if (value.isBlank()) {
+            throw new IllegalArgumentException("Список потоков не должен быть пустым");
+        }
+
+        List<Integer> result = new ArrayList<>();
+
+        for (String item : value.split(",", -1)) {
+            int threads;
+
+            try {
+                threads = Integer.parseInt(item.trim());
+            } catch (NumberFormatException exception) {
+                throw new IllegalArgumentException("Количество потоков должно быть целым числом: " + item, exception);
+            }
+
+            RenderConfig.validateThreads(threads);
+
+            if (result.contains(threads)) {
+                throw new IllegalArgumentException("Количество потоков не должно повторяться: " + threads);
+            }
+
+            result.add(threads);
+        }
+
+        if (!result.contains(1)) {
+            throw new IllegalArgumentException("Список потоков должен содержать 1 для расчёта speedup");
+        }
+
+        return List.copyOf(result);
     }
 
     private static double parseNumber(String value, String label) {

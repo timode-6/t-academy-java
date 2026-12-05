@@ -4,25 +4,37 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.SplittableRandom;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorCompletionService;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.random.RandomGenerator;
 import javax.imageio.ImageIO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Однопоточный рендерер фрактальных изображений на основе алгоритма Chaos Game
+ * Рендерер фрактальных изображений на основе алгоритма Chaos Game.
  *
  * <p>Генерация состоит из трёх этапов: определения границ фрактала, накопления попаданий и цветовых компонентов в
- * гистограмме, преобразования гистограммы в итоговое изображение
+ * гистограмме, преобразования гистограммы в итоговое изображение.
+ *
+ * <p>При многопоточном рендеринге каждый поток использует собственный генератор случайных чисел и собственную
+ * гистограмму. Перед тональной коррекцией гистограммы объединяются.
  */
 public final class FractalRenderer {
 
     private static final Logger LOG = LoggerFactory.getLogger(FractalRenderer.class);
 
     private static final int PROGRESS_PARTS = 10;
+    private static final int INTERRUPT_CHECK_INTERVAL = 1024;
 
     static final int WARMUP_ITERATIONS = 20;
     private static final int MAX_PREPASS_ITERATIONS = 100_000;
@@ -84,16 +96,39 @@ public final class FractalRenderer {
 
         int width = config.width();
         int height = config.height();
-        int pixelCount = Math.multiplyExact(width, height);
-
-        long iterationCount = Math.addExact(config.iterations(), WARMUP_ITERATIONS);
 
         RandomGenerator.SplittableGenerator prepassRandom = random.split();
         RandomGenerator.SplittableGenerator renderRandom = random.split();
 
         LOG.info("Определение границ области изображения");
         Viewport viewport = createViewport(config, prepassRandom);
+
         LOG.info("Границы области определены; накопление {} точек", config.iterations());
+
+        Histogram histogram;
+
+        if (config.threads() == 1) {
+            histogram = accumulate(config, viewport, renderRandom, config.iterations(), true);
+        } else {
+            histogram = accumulateParallel(config, viewport, renderRandom);
+        }
+
+        LOG.info(
+                "Выполнено {} из {} итераций; выполняется тональная коррекция",
+                config.iterations(),
+                config.iterations());
+
+        return createImage(width, height, histogram);
+    }
+
+    private Histogram accumulate(
+            RenderConfig config,
+            Viewport viewport,
+            RandomGenerator.SplittableGenerator random,
+            long iterations,
+            boolean logProgress) {
+
+        int pixelCount = Math.multiplyExact(config.width(), config.height());
         Histogram histogram = new Histogram(pixelCount);
 
         Point point = new Point(HALF, HALF);
@@ -105,16 +140,23 @@ public final class FractalRenderer {
         int affineCount = affines.size();
         ColorPalette palette = new ColorPalette(config.palette());
 
-        long progressInterval = (config.iterations() - 1) / PROGRESS_PARTS + 1;
-        for (long iteration = 0; iteration < iterationCount; iteration++) {
+        long totalIterations = Math.addExact(iterations, WARMUP_ITERATIONS);
+        long progressInterval = (iterations - 1) / PROGRESS_PARTS + 1;
+
+        for (long iteration = 0; iteration < totalIterations; iteration++) {
+
+            if ((iteration % INTERRUPT_CHECK_INTERVAL) == 0
+                    && Thread.currentThread().isInterrupted()) {
+                throw new CancellationException("Работа потока была отменена");
+            }
 
             long completedIterations = iteration - WARMUP_ITERATIONS;
 
-            if (completedIterations > 0 && completedIterations % progressInterval == 0) {
-                LOG.info("Выполнено {} из {} итераций", completedIterations, config.iterations());
+            if (logProgress && completedIterations > 0 && completedIterations % progressInterval == 0) {
+                LOG.info("Выполнено {} из {} итераций", completedIterations, iterations);
             }
 
-            int affineIndex = renderRandom.nextInt(affineCount);
+            int affineIndex = random.nextInt(affineCount);
 
             point = affines.get(affineIndex).apply(point);
             point = VariationMixer.apply(point, variations);
@@ -147,11 +189,89 @@ public final class FractalRenderer {
             histogram.add(pixelIndex, color);
         }
 
-        LOG.info(
-                "Выполнено {} из {} итераций; выполняется тональная коррекция",
-                config.iterations(),
-                config.iterations());
-        return createImage(width, height, histogram);
+        return histogram;
+    }
+
+    private Histogram accumulateParallel(
+            RenderConfig config, Viewport viewport, RandomGenerator.SplittableGenerator random) {
+
+        int threadCount = (int) Math.min(config.threads(), config.iterations());
+
+        LOG.info("Запуск параллельного рендеринга: {} потоков", threadCount);
+
+        List<Future<Histogram>> futures = new ArrayList<>(threadCount);
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(threadCount)) {
+            ExecutorCompletionService<Histogram> completionService = new ExecutorCompletionService<>(executor);
+            try {
+                for (int workerIndex = 0; workerIndex < threadCount; workerIndex++) {
+                    long workerIterations = iterationsForWorker(config.iterations(), threadCount, workerIndex);
+                    RandomGenerator.SplittableGenerator workerRandom = random.split();
+
+                    futures.add(completionService.submit(
+                            () -> accumulate(config, viewport, workerRandom, workerIterations, false)));
+                }
+
+                List<Histogram> histograms = new ArrayList<>(threadCount);
+
+                for (int i = 0; i < threadCount; i++) {
+                    completionService.take().get();
+                }
+
+                for (Future<Histogram> future : futures) {
+                    histograms.add(future.get());
+                }
+                Histogram result = histograms.getFirst();
+
+                for (int i = 1; i < histograms.size(); i++) {
+                    result.merge(histograms.get(i));
+                }
+
+                LOG.info("Результаты потоков объединены");
+
+                return result;
+
+            } catch (InterruptedException exception) {
+                cancelTasks(futures);
+                Thread.currentThread().interrupt();
+
+                throw new IllegalStateException("Параллельный рендеринг был прерван", exception);
+
+            } catch (ExecutionException exception) {
+                cancelTasks(futures);
+
+                Throwable cause = exception.getCause();
+
+                if (cause == null) {
+                    throw new IllegalStateException("Ошибка при выполнении параллельного рендеринга", exception);
+                }
+
+                String message = cause.getMessage();
+                String details = cause.getClass().getSimpleName();
+
+                if (message != null && !message.isBlank()) {
+                    details += ": " + message;
+                }
+
+                throw new IllegalStateException("Ошибка при выполнении параллельного рендеринга: " + details, cause);
+            } catch (RejectedExecutionException | CancellationException exception) {
+                cancelTasks(futures);
+                throw new IllegalStateException("Не удалось выполнить задачи параллельного рендеринга", exception);
+            }
+        }
+    }
+
+    private void cancelTasks(List<Future<Histogram>> futures) {
+        for (Future<Histogram> future : futures) {
+            future.cancel(true);
+        }
+    }
+
+    static long iterationsForWorker(long iterations, int threadCount, int workerIndex) {
+        long baseIterations = iterations / threadCount;
+        long remainder = iterations % threadCount;
+
+        return baseIterations + (workerIndex < remainder ? 1 : 0);
     }
 
     /**

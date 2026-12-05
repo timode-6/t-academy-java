@@ -190,4 +190,16 @@ class RenderConfigTest {
                 Palette.WARM,
                 1);
     }
+
+    @Test
+    @DisplayName("Отклоняет количество потоков выше допустимого предела")
+    void rejectsExcessiveThreadCount() {
+        assertThrows(IllegalArgumentException.class, () -> RenderConfig.validateThreads(100_000));
+    }
+
+    @Test
+    @DisplayName("Принимает максимально допустимое количество потоков")
+    void acceptsMaximumThreadCount() {
+        assertDoesNotThrow(() -> RenderConfig.validateThreads(64));
+    }
 }

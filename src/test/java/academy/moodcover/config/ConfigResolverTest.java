@@ -128,7 +128,8 @@ class ConfigResolverTest {
                 "{\"affineParams\":[{\"a\":1}]}",
                 "{\"functions\":[{\"name\":\"linear\"}]}",
                 "{\"affineParams\":[]}",
-                "{\"functions\":null}"
+                "{\"functions\":null}",
+                "{\"threads\":100000}"
             })
     void rejectsInvalidJsonValues(String value) throws IOException {
         Path file = writeConfig(value);
