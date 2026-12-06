@@ -22,6 +22,9 @@ public final class CliOptions {
     @Option(names = "--output", description = "Путь к выходному PNG-файлу")
     private @Nullable String output;
 
+    @Option(names = "--batch", defaultValue = "1", description = "Количество генерируемых изображений (по умолчанию 1)")
+    private int batch = 1;
+
     CommonCliOptions common() {
         return common;
     }
@@ -34,5 +37,13 @@ public final class CliOptions {
     @Nullable
     String output() {
         return output;
+    }
+
+    public int batch() {
+        if (batch <= 0) {
+            throw new IllegalArgumentException("Количество изображений (batch) должно быть положительным");
+        }
+
+        return batch;
     }
 }

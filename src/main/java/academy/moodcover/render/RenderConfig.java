@@ -90,6 +90,17 @@ public record RenderConfig(
         return new RenderConfig(
                 width, height, iterations, seed, output, affines, variations, palette, threads, gamma, symmetryLevel);
     }
+    /**
+     * Создаёт конфигурацию с другим seed и путём вывода.
+     *
+     * @param seed начальное значение генератора случайных чисел
+     * @param output путь к выходному PNG-файлу
+     * @return новая конфигурация рендеринга
+     */
+    public RenderConfig withSeedAndOutput(long seed, Path output) {
+        return new RenderConfig(
+                width, height, iterations, seed, output, affines, variations, palette, threads, gamma, symmetryLevel);
+    }
 
     /**
      * Проверяет допустимое количество потоков рендеринга.
