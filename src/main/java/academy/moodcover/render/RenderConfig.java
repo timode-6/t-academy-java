@@ -16,6 +16,8 @@ import org.jspecify.annotations.Nullable;
  * @param output путь к выходному PNG-файлу
  * @param affines список аффинных преобразований
  * @param variations список вариаций с соответствующими весами
+ * @param gamma коэффициент гамма-коррекции
+ * @param symmetryLevel порядок вращательной симметрии
  */
 public record RenderConfig(
         int width,
@@ -26,9 +28,15 @@ public record RenderConfig(
         List<AffineTransform> affines,
         List<WeightedVariation> variations,
         Palette palette,
-        int threads) {
+        int threads,
+        double gamma,
+        int symmetryLevel) {
 
     private static final int MAX_THREADS = 64;
+    public static final double DEFAULT_GAMMA = 1.0;
+    public static final int DEFAULT_SYMMETRY_LEVEL = 1;
+
+    private static final int MAX_SYMMETRY_LEVEL = 64;
 
     public RenderConfig {
         validateParameters(width, height, iterations, threads, output);
@@ -40,9 +48,35 @@ public record RenderConfig(
         validateAffines(affines);
         validateVariations(variations);
         validatePalette(palette);
+        validateEffects(gamma, symmetryLevel);
 
         affines = List.copyOf(affines);
         variations = List.copyOf(variations);
+    }
+
+    @SuppressWarnings("checkstyle:ParameterNumber")
+    public RenderConfig(
+            int width,
+            int height,
+            long iterations,
+            long seed,
+            Path output,
+            List<AffineTransform> affines,
+            List<WeightedVariation> variations,
+            Palette palette,
+            int threads) {
+        this(
+                width,
+                height,
+                iterations,
+                seed,
+                output,
+                affines,
+                variations,
+                palette,
+                threads,
+                DEFAULT_GAMMA,
+                DEFAULT_SYMMETRY_LEVEL);
     }
 
     /**
@@ -53,7 +87,8 @@ public record RenderConfig(
      * @return новая конфигурация рендеринга
      */
     public RenderConfig withThreadsAndOutput(int threads, Path output) {
-        return new RenderConfig(width, height, iterations, seed, output, affines, variations, palette, threads);
+        return new RenderConfig(
+                width, height, iterations, seed, output, affines, variations, palette, threads, gamma, symmetryLevel);
     }
 
     /**
@@ -162,6 +197,18 @@ public record RenderConfig(
             Math.multiplyExact(width, height);
         } catch (ArithmeticException exception) {
             throw new IllegalArgumentException("Размер изображения слишком большой", exception);
+        }
+    }
+    /** Проверяет заданные параметры дополнительных эффектов. */
+    public static void validateEffects(@Nullable Double gamma, @Nullable Integer symmetryLevel) {
+
+        if (gamma != null && (!Double.isFinite(gamma) || gamma <= 0)) {
+            throw new IllegalArgumentException("Гамма (gamma) должна быть конечным положительным числом");
+        }
+
+        if (symmetryLevel != null && (symmetryLevel < 1 || symmetryLevel > MAX_SYMMETRY_LEVEL)) {
+            throw new IllegalArgumentException(
+                    "Уровень симметрии (symmetryLevel) должен быть от 1 до " + MAX_SYMMETRY_LEVEL);
         }
     }
 }

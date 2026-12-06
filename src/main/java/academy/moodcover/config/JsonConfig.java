@@ -30,6 +30,12 @@ final class JsonConfig {
     @JsonSetter(nulls = Nulls.FAIL)
     private @Nullable Integer threads;
 
+    @JsonSetter(nulls = Nulls.FAIL)
+    private @Nullable Double gamma;
+
+    @JsonSetter(nulls = Nulls.FAIL)
+    private @Nullable Integer symmetryLevel;
+
     private @Nullable Path output;
     private @Nullable Preset preset;
     private @Nullable Palette palette;
@@ -80,6 +86,7 @@ final class JsonConfig {
     /** Проверяет все заданные скалярные поля до применения CLI. */
     void validate() {
         RenderConfig.validateParameters(width, height, iterations, threads, output);
+        RenderConfig.validateEffects(gamma, symmetryLevel);
     }
 
     @Nullable
@@ -130,6 +137,16 @@ final class JsonConfig {
     @Nullable
     List<AffineTransform> affines() {
         return affines;
+    }
+
+    @Nullable
+    Double gamma() {
+        return gamma;
+    }
+
+    @Nullable
+    Integer symmetryLevel() {
+        return symmetryLevel;
     }
 
     private record FunctionEntry(String name, double weight) {

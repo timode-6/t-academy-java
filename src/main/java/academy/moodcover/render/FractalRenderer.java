@@ -118,7 +118,7 @@ public final class FractalRenderer {
                 config.iterations(),
                 config.iterations());
 
-        return createImage(width, height, histogram);
+        return createImage(width, height, histogram, config.gamma());
     }
 
     private Histogram accumulate(
@@ -139,6 +139,8 @@ public final class FractalRenderer {
 
         int affineCount = affines.size();
         ColorPalette palette = new ColorPalette(config.palette());
+
+        RotationalSymmetry symmetry = new RotationalSymmetry(config.width(), config.height(), config.symmetryLevel());
 
         long totalIterations = Math.addExact(iterations, WARMUP_ITERATIONS);
         long progressInterval = (iterations - 1) / PROGRESS_PARTS + 1;
@@ -182,11 +184,13 @@ public final class FractalRenderer {
             if (!viewport.contains(pixelX, pixelY)) {
                 continue;
             }
-
-            int pixelIndex = viewport.toPixelIndex(pixelX, pixelY);
             int color = palette.getColor((int) Math.round(colorIndex));
 
-            histogram.add(pixelIndex, color);
+            if (config.symmetryLevel() == RenderConfig.DEFAULT_SYMMETRY_LEVEL) {
+                histogram.add(viewport.toPixelIndex(pixelX, pixelY), color);
+            } else {
+                symmetry.add(histogram, pixelX, pixelY, color);
+            }
         }
 
         return histogram;
@@ -398,6 +402,10 @@ public final class FractalRenderer {
      * @return итоговое изображение
      */
     BufferedImage createImage(int width, int height, Histogram histogram) {
+        return createImage(width, height, histogram, RenderConfig.DEFAULT_GAMMA);
+    }
+
+    BufferedImage createImage(int width, int height, Histogram histogram, double gamma) {
 
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
 
@@ -417,6 +425,7 @@ public final class FractalRenderer {
             }
 
             double brightness = Math.log1p((double) hits) / logMaxHits;
+            brightness = applyGamma(brightness, gamma);
 
             int red = (int) Math.round(histogram.getRed(i) / (double) hits * brightness);
 
@@ -454,6 +463,14 @@ public final class FractalRenderer {
         } catch (IOException exception) {
             throw new IllegalStateException("Ошибка при сохранении изображения: " + output, exception);
         }
+    }
+    /** Применяет гамма-коррекцию к нормализованной яркости. */
+    static double applyGamma(double brightness, double gamma) {
+        if (gamma == RenderConfig.DEFAULT_GAMMA || brightness == 0.0 || brightness == 1.0) {
+            return brightness;
+        }
+
+        return Math.pow(brightness, 1.0 / gamma);
     }
 
     private record Bounds(double minX, double maxX, double minY, double maxY) {}

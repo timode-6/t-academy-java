@@ -34,6 +34,12 @@ final class CommonCliOptions {
     @Option(names = "--config", description = "Путь к файлу конфигурации JSON")
     private @Nullable Path configPath;
 
+    @Option(names = "--gamma", description = "Коэффициент гамма-коррекции (по умолчанию 1.0)")
+    private @Nullable Double gamma;
+
+    @Option(names = "--symmetry-level", description = "Порядок вращательной симметрии от 1 до 64 (по умолчанию 1)")
+    private @Nullable Integer symmetryLevel;
+
     @Nullable
     Integer width() {
         return width;
@@ -77,5 +83,15 @@ final class CommonCliOptions {
     @Nullable
     Path configPath() {
         return configPath;
+    }
+
+    @Nullable
+    Double gamma() {
+        return gamma;
+    }
+
+    @Nullable
+    Integer symmetryLevel() {
+        return symmetryLevel;
     }
 }

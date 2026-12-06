@@ -49,4 +49,44 @@ class FractalRendererTest {
         assertEquals(2L, FractalRenderer.iterationsForWorker(10L, 4, 2));
         assertEquals(2L, FractalRenderer.iterationsForWorker(10L, 4, 3));
     }
+
+    @Test
+    @DisplayName("Гамма 2 преобразует яркость 0.25 в 0.5")
+    void appliesGammaCorrection() {
+        assertEquals(0.5, FractalRenderer.applyGamma(0.25, 2.0), 1e-12);
+    }
+
+    @Test
+    @DisplayName("Единичная гамма не изменяет яркость")
+    void preservesBrightnessWithDefaultGamma() {
+        assertEquals(0.25, FractalRenderer.applyGamma(0.25, 1.0));
+    }
+
+    @Test
+    @DisplayName("Гамма-коррекция сохраняет крайние значения яркости")
+    void preservesBrightnessBoundaries() {
+        assertEquals(0.0, FractalRenderer.applyGamma(0.0, 2.2));
+        assertEquals(1.0, FractalRenderer.applyGamma(1.0, 2.2));
+    }
+
+    @Test
+    @DisplayName("Гамма-коррекция увеличивает яркость пикселя")
+    void gammaCorrectionBrightensPixel() {
+        Histogram histogram = new Histogram(2);
+
+        histogram.add(0, 0xFFFFFF);
+
+        for (int i = 0; i < 15; i++) {
+            histogram.add(1, 0xFFFFFF);
+        }
+
+        FractalRenderer renderer = new FractalRenderer();
+
+        BufferedImage original = renderer.createImage(2, 1, histogram);
+        BufferedImage corrected = renderer.createImage(2, 1, histogram, 2.0);
+
+        assertEquals(0x404040, original.getRGB(0, 0) & 0xFFFFFF);
+        assertEquals(0x808080, corrected.getRGB(0, 0) & 0xFFFFFF);
+        assertEquals(original.getRGB(1, 0), corrected.getRGB(1, 0));
+    }
 }

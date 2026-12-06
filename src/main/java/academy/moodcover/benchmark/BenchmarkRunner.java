@@ -106,6 +106,8 @@ public final class BenchmarkRunner {
         report.append("Время включает однопоточное определение границ изображения ")
                 .append("(до 100000 основных итераций и сортировка), ")
                 .append("накопление, объединение гистограмм и тональную коррекцию.\n\n");
+        report.append("Гамма: ").append(config.gamma()).append('\n');
+        report.append("Уровень симметрии: ").append(config.symmetryLevel()).append('\n');
 
         report.append(String.format(Locale.ROOT, "%-10s %15s %12s  %s%n", "Потоки", "Время, мс", "Speedup", "PNG"));
 

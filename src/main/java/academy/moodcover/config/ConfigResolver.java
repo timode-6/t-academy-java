@@ -48,7 +48,9 @@ public final class ConfigResolver {
                 affines,
                 variations,
                 palette,
-                choose(threads, json.threads(), 1));
+                choose(threads, json.threads(), 1),
+                choose(cli.gamma(), json.gamma(), RenderConfig.DEFAULT_GAMMA),
+                choose(cli.symmetryLevel(), json.symmetryLevel(), RenderConfig.DEFAULT_SYMMETRY_LEVEL));
     }
 
     public static RenderConfig resolve(BenchmarkOptions options) {
