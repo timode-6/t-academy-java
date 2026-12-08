@@ -52,7 +52,7 @@
   `--preset`, `--palette`, `--functions`, `--affine-params`, `--config`, `--help`
 - JSON-конфиг: [пример](config/chill.example.json)
 - Пресеты настроения, палитры, валидация и логирование этапов рендера
-- Обязательные тесты `mandatory/mr2/ConfigTest` и дополнительные `ConfigLoaderTest`
+- Обязательные тесты `mandatory/mr2/ConfigTest` и дополнительные `ConfigResolverTest`
 
 ### Пресеты и дефолты
 
