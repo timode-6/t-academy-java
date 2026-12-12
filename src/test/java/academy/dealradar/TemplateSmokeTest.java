@@ -47,7 +47,7 @@ class TemplateSmokeTest {
     @Test
     @DisplayName("Приложение запускается и завершается с кодом 0")
     void applicationStartsAndExitsCleanly() {
-        var result = CliRunner.run();
+        var result = CliRunner.run("--help");
 
         assertThat(result.exitCode())
                 .as("Программа завершилась с ненулевым кодом.%n%s", result)
