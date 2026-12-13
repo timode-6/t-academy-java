@@ -17,7 +17,7 @@ public final class ProviderAParser {
 
     private ProviderAParser() {}
 
-    public static Optional<Offer> parse(String json, String productId, String providerId) {
+    static Optional<Offer> parse(String json, String productId, String providerId) {
         try {
             JsonNode root = MAPPER.readTree(json);
 
@@ -29,12 +29,12 @@ public final class ProviderAParser {
                 return Optional.empty();
             }
 
-            String title = requiredText(root, "title");
-            long price = requiredLong(root, "price");
-            String currency = requiredText(root, "currency");
-            int deliveryDays = requiredInt(root, "deliveryDays");
-            boolean available = requiredBoolean(root, "inStock");
-            String url = requiredText(root, "link");
+            String title = JsonFields.requiredText(root, "title");
+            long price = JsonFields.requiredLong(root, "price");
+            String currency = JsonFields.requiredText(root, "currency");
+            int deliveryDays = JsonFields.requiredInt(root, "deliveryDays");
+            boolean available = JsonFields.requiredBoolean(root, "inStock");
+            String url = JsonFields.requiredText(root, "link");
 
             return Optional.of(
                     new Offer(productId, providerId, title, new Money(price, currency), url, available, deliveryDays));
@@ -44,7 +44,7 @@ public final class ProviderAParser {
         }
     }
 
-    private static JsonNode requiredField(JsonNode root, String name) {
+    static JsonNode requiredField(JsonNode root, String name) {
         JsonNode value = root.get(name);
 
         if (value == null || value.isNull()) {
@@ -54,7 +54,7 @@ public final class ProviderAParser {
         return value;
     }
 
-    private static String requiredText(JsonNode root, String name) {
+    static String requiredText(JsonNode root, String name) {
         JsonNode value = requiredField(root, name);
 
         if (!value.isTextual() || value.asText().isBlank()) {
@@ -64,7 +64,7 @@ public final class ProviderAParser {
         return value.asText();
     }
 
-    private static long requiredLong(JsonNode root, String name) {
+    static long requiredLong(JsonNode root, String name) {
         JsonNode value = requiredField(root, name);
 
         if (!value.isIntegralNumber() || !value.canConvertToLong()) {
@@ -74,7 +74,7 @@ public final class ProviderAParser {
         return value.longValue();
     }
 
-    private static int requiredInt(JsonNode root, String name) {
+    static int requiredInt(JsonNode root, String name) {
         JsonNode value = requiredField(root, name);
 
         if (!value.isIntegralNumber() || !value.canConvertToInt()) {
@@ -84,7 +84,7 @@ public final class ProviderAParser {
         return value.intValue();
     }
 
-    private static boolean requiredBoolean(JsonNode root, String name) {
+    static boolean requiredBoolean(JsonNode root, String name) {
         JsonNode value = requiredField(root, name);
 
         if (!value.isBoolean()) {

@@ -29,7 +29,7 @@ class OfferSelectorTest {
         Offer cheapest = offer(CHEAPEST_PRICE_MINOR);
         Offer last = offer(LAST_PRICE_MINOR);
 
-        var result = new OfferSelector().selectBest(List.of(first, cheapest, last));
+        var result = new OfferSelector().selectBest(List.of(first, cheapest, last), "RUB");
 
         assertEquals(cheapest, result.orElseThrow());
     }

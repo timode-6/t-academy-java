@@ -7,8 +7,15 @@ import java.util.Optional;
 
 public final class OfferSelector {
 
-    public Optional<Offer> selectBest(List<Offer> offers) {
+    private static final Comparator<Offer> OFFER_ORDER = Comparator.comparingLong(
+                    (Offer offer) -> offer.price().amountMinor())
+            .thenComparingInt(Offer::deliveryDays)
+            .thenComparing(Offer::providerId);
+
+    public Optional<Offer> selectBest(List<Offer> offers, String currency) {
         return offers.stream()
-                .min(Comparator.comparingLong(offer -> offer.price().amountMinor()));
+                .filter(Offer::available)
+                .filter(offer -> offer.price().currency().equals(currency))
+                .min(OFFER_ORDER);
     }
 }

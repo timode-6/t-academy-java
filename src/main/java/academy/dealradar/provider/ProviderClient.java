@@ -1,7 +1,6 @@
 package academy.dealradar.provider;
 
 import academy.dealradar.config.ProviderConfig;
-import academy.dealradar.domain.Offer;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -9,24 +8,25 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.Optional;
+import java.time.Duration;
 
-public final class ProviderAClient {
-
-    private static final int SUCCESS_STATUS_CODE = 200;
-    private static final int FIRST_NON_SUCCESS_STATUS_CODE = 300;
+public final class ProviderClient {
 
     private final HttpClient httpClient;
 
-    public ProviderAClient() {
+    public ProviderClient() {
         this.httpClient = HttpClient.newHttpClient();
     }
 
-    public Optional<Offer> fetchOptional(ProviderConfig provider, String productId)
+    public HttpResponse<String> get(ProviderConfig provider, String productId, Duration timeout)
             throws IOException, InterruptedException {
 
         if (productId == null || productId.isBlank()) {
             throw new IllegalArgumentException("ID товара не должен быть пустым");
+        }
+
+        if (timeout.isZero() || timeout.isNegative()) {
+            throw new IllegalArgumentException("Таймаут должен быть положительным");
         }
 
         String separator = provider.url().getRawQuery() == null ? "?" : "&";
@@ -36,15 +36,9 @@ public final class ProviderAClient {
                 + "product="
                 + URLEncoder.encode(productId, StandardCharsets.UTF_8));
 
-        HttpRequest request = HttpRequest.newBuilder().uri(requestUri).GET().build();
+        HttpRequest request =
+                HttpRequest.newBuilder().uri(requestUri).timeout(timeout).GET().build();
 
-        HttpResponse<String> response =
-                httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-
-        if (response.statusCode() < SUCCESS_STATUS_CODE || response.statusCode() >= FIRST_NON_SUCCESS_STATUS_CODE) {
-            throw new IOException("Provider A вернул HTTP " + response.statusCode());
-        }
-
-        return ProviderAParser.parse(response.body(), productId, provider.id());
+        return httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 }
