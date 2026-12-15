@@ -26,7 +26,11 @@ public final class ConfigReader {
 
             return config;
         } catch (IOException exception) {
-            throw new IllegalArgumentException("Не удалось прочитать конфигурацию: " + path, exception);
+            String message = exception.getCause() instanceof IllegalArgumentException validation
+                    ? path + ": " + validation.getMessage()
+                    : exception.getMessage();
+
+            throw new IllegalArgumentException(message, exception);
         }
     }
 

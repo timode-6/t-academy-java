@@ -5,7 +5,6 @@ import academy.dealradar.config.AppConfig;
 import academy.dealradar.config.ConfigReader;
 import academy.dealradar.config.ProductConfig;
 import academy.dealradar.config.ProviderConfig;
-import academy.dealradar.domain.Money;
 import academy.dealradar.domain.Offer;
 import academy.dealradar.provider.ProviderAClient;
 import academy.dealradar.service.OfferSelector;
@@ -23,7 +22,6 @@ public final class Main {
     private static final int ERROR_EXIT_CODE = 1;
     private static final int USAGE_EXIT_CODE = 2;
 
-    private static final long MINOR_UNITS_PER_MAJOR_UNIT = 100L;
     private static final String PROVIDER_A_ID = "provider-a";
 
     private Main() {}
@@ -93,7 +91,7 @@ public final class Main {
             Offer offer = bestOffer.orElseThrow();
 
             System.out.println("Лучшее предложение: " + offer.title());
-            System.out.println("Цена: " + formatMoney(offer.price()));
+            System.out.println("Цена: " + offer.price().format());
             System.out.println("Срок доставки (дни): " + offer.deliveryDays());
 
             return SUCCESS_EXIT_CODE;
@@ -107,12 +105,5 @@ public final class Main {
             LOG.error("Ошибка при запросе к провайдеру: {}", exception.getMessage());
             return ERROR_EXIT_CODE;
         }
-    }
-
-    private static String formatMoney(Money money) {
-        long majorUnits = money.amountMinor() / MINOR_UNITS_PER_MAJOR_UNIT;
-        long minorUnits = money.amountMinor() % MINOR_UNITS_PER_MAJOR_UNIT;
-
-        return "%d.%02d %s".formatted(majorUnits, minorUnits, money.currency());
     }
 }

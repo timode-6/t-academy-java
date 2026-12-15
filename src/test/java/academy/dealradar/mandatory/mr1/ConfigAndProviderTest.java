@@ -69,9 +69,8 @@ class ConfigAndProviderTest {
             var provider =
                     new ProviderConfig("provider-a", URI.create("http://localhost:" + port + "/provider-a/offers"));
 
-            var client = new ProviderAClient(2000);
-
-            var offer = client.fetch(provider, "headphones-x");
+            var client = new ProviderAClient();
+            var offer = client.fetchOptional(provider, "headphones-x").orElseThrow();
 
             assertEquals("headphones-x", offer.productId());
             assertEquals("provider-a", offer.providerId());

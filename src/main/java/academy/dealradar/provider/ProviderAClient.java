@@ -22,19 +22,6 @@ public final class ProviderAClient {
         this.httpClient = HttpClient.newHttpClient();
     }
 
-    public ProviderAClient(int timeoutMs) {
-        this();
-
-        if (timeoutMs <= 0) {
-            throw new IllegalArgumentException("Таймаут должен быть положительным");
-        }
-    }
-
-    public Offer fetch(ProviderConfig provider, String productId) throws IOException, InterruptedException {
-        return fetchOptional(provider, productId)
-                .orElseThrow(() -> new IllegalArgumentException("Provider A не вернул предложений"));
-    }
-
     public Optional<Offer> fetchOptional(ProviderConfig provider, String productId)
             throws IOException, InterruptedException {
 

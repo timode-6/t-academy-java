@@ -2,19 +2,21 @@ package academy.dealradar.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class ConfigReaderTest {
 
-    private static final String VALID_CONFIG = """
+    private static final String CONFIG_TEMPLATE = """
             {
-              "timeoutMs": 2000,
+              "timeoutMs": %d,
               "retryCount": 2,
               "currency": "RUB",
               "providers": [
@@ -31,6 +33,8 @@ class ConfigReaderTest {
               ]
             }
             """;
+
+    private static final String VALID_CONFIG = String.format(Locale.ROOT, CONFIG_TEMPLATE, 2000);
 
     @TempDir
     Path tempDir;
@@ -52,6 +56,16 @@ class ConfigReaderTest {
     }
 
     @Test
+    @DisplayName("В сообщении об ошибке указана причина, по которой таймаут недопустим")
+    void reportsConfigurationValidationReason() throws IOException {
+        Path path = writeConfig(String.format(Locale.ROOT, CONFIG_TEMPLATE, 0));
+
+        var error = assertThrows(IllegalArgumentException.class, () -> ConfigReader.read(path));
+
+        assertTrue(error.getMessage().contains("Таймаут должен быть положительным"), error::getMessage);
+    }
+
+    @Test
     @DisplayName("Неправильные типы валюты отклоняются")
     void rejectsInvalidCurrencyTypes() throws IOException {
         for (String value : new String[] {"123", "true", "12.5"}) {
@@ -68,23 +82,23 @@ class ConfigReaderTest {
     @DisplayName("Отсутствующее обязательное поле отклоняется")
     void rejectsMissingRequiredFields() throws IOException {
         String json = """
-            {
-              "timeoutMs": 2000,
-              "retryCount": 2,
-              "currency": "RUB",
-              "providers": [
                 {
-                  "id": "provider-a",
-                  "url": "http://localhost:8085/provider-a/offers"
+                  "timeoutMs": 2000,
+                  "retryCount": 2,
+                  "currency": "RUB",
+                  "providers": [
+                    {
+                      "id": "provider-a",
+                      "url": "http://localhost:8085/provider-a/offers"
+                    }
+                  ],
+                  "products": [
+                    {
+                      "id": "headphones-x"
+                    }
+                  ]
                 }
-              ],
-              "products": [
-                {
-                  "id": "headphones-x"
-                }
-              ]
-            }
-            """;
+                """;
 
         assertThrows(IllegalArgumentException.class, () -> ConfigReader.read(writeConfig(json)));
     }
