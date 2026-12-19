@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class ProviderAParserTest {
+class ProviderAAdapterTest {
+
+    private final ProviderAAdapter adapter = new ProviderAAdapter();
 
     private static final String PRODUCT_ID = "headphones-x";
     private static final String PROVIDER_ID = "provider-a";
@@ -26,7 +28,7 @@ class ProviderAParserTest {
     @Test
     @DisplayName("Пустой ответ возвращает отсутствие предложения")
     void emptyResponseReturnsNoOffer() {
-        var result = ProviderAParser.parse("{}", PRODUCT_ID, PROVIDER_ID);
+        var result = adapter.parse("{}", PRODUCT_ID, PROVIDER_ID);
 
         assertTrue(result.isEmpty());
     }
@@ -36,10 +38,10 @@ class ProviderAParserTest {
     void acceptsZeroPrice() {
         String json = VALID_RESPONSE.replace("\"price\": 749000", "\"price\": 0");
 
-        var result = ProviderAParser.parse(json, PRODUCT_ID, PROVIDER_ID);
+        var result = adapter.parse(json, PRODUCT_ID, PROVIDER_ID);
 
-        assertTrue(result.isPresent());
-        assertEquals(0L, result.orElseThrow().price().amountMinor());
+        assertEquals(1, result.size());
+        assertEquals(0L, result.getFirst().price().amountMinor());
     }
 
     @Test
@@ -52,17 +54,16 @@ class ProviderAParserTest {
         String negativePrice = VALID_RESPONSE.replace("\"price\": 749000", "\"price\": -749000");
 
         for (String json : new String[] {missingPrice, stringPrice, negativePrice}) {
-            assertThrows(IllegalArgumentException.class, () -> ProviderAParser.parse(json, PRODUCT_ID, PROVIDER_ID));
+            assertThrows(IllegalArgumentException.class, () -> adapter.parse(json, PRODUCT_ID, PROVIDER_ID));
         }
     }
 
     @Test
     @DisplayName("Битый JSON и лишние токены отклоняются")
     void rejectsMalformedJson() {
-        assertThrows(IllegalArgumentException.class, () -> ProviderAParser.parse("{", PRODUCT_ID, PROVIDER_ID));
+        assertThrows(IllegalArgumentException.class, () -> adapter.parse("{", PRODUCT_ID, PROVIDER_ID));
 
         assertThrows(
-                IllegalArgumentException.class,
-                () -> ProviderAParser.parse(VALID_RESPONSE + "{}", PRODUCT_ID, PROVIDER_ID));
+                IllegalArgumentException.class, () -> adapter.parse(VALID_RESPONSE + "{}", PRODUCT_ID, PROVIDER_ID));
     }
 }

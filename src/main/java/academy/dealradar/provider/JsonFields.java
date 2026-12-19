@@ -1,10 +1,32 @@
 package academy.dealradar.provider;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 
 final class JsonFields {
 
+    private static final ObjectMapper MAPPER = JsonMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
+
     private JsonFields() {}
+
+    static JsonNode readObject(String json) {
+        try {
+            JsonNode root = MAPPER.readTree(json);
+
+            if (root == null || !root.isObject()) {
+                throw new IllegalArgumentException("Ответ провайдера должен быть JSON-объектом");
+            }
+
+            return root;
+        } catch (JsonProcessingException exception) {
+            throw new IllegalArgumentException("Некорректный JSON в ответе провайдера", exception);
+        }
+    }
 
     static JsonNode requiredField(JsonNode root, String name) {
         JsonNode value = root.get(name);
@@ -54,5 +76,15 @@ final class JsonFields {
         }
 
         return value.booleanValue();
+    }
+
+    static JsonNode requiredArray(JsonNode root, String name) {
+        JsonNode value = requiredField(root, name);
+
+        if (!value.isArray()) {
+            throw new IllegalArgumentException("Поле " + name + " должно содержать массив");
+        }
+
+        return value;
     }
 }

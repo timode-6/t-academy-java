@@ -15,5 +15,9 @@ public record ProviderConfig(String id, URI url) {
                 || !("http".equalsIgnoreCase(url.getScheme()) || "https".equalsIgnoreCase(url.getScheme()))) {
             throw new IllegalArgumentException("Некорректный URL провайдера");
         }
+
+        if (url.getRawFragment() != null) {
+            throw new IllegalArgumentException("URL провайдера " + id + " не должен содержать фрагмент (#)");
+        }
     }
 }
