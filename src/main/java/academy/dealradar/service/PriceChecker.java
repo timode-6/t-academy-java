@@ -120,7 +120,7 @@ public final class PriceChecker {
         }
 
         if (statusCode < SUCCESS_STATUS_CODE || statusCode >= FIRST_NON_SUCCESS_STATUS_CODE) {
-            return failure(provider, "HTTP " + statusCode, statusCode);
+            return failure(provider, "Провайдер вернул ошибку", statusCode);
         }
         try {
             List<Offer> offers = adapter.parse(response.body(), productId, provider.id());

@@ -2,6 +2,7 @@ package academy.dealradar.config;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -27,6 +28,14 @@ public record AppConfig(
 
         if (products == null || products.isEmpty()) {
             throw new IllegalArgumentException("Список товаров не должен быть пустым");
+        }
+
+        if (providers.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("Список провайдеров не должен содержать null");
+        }
+
+        if (products.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("Список товаров не должен содержать null");
         }
 
         providers = List.copyOf(providers);
