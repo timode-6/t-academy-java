@@ -49,6 +49,10 @@ target_price_reached | product=coffee-machine | price=34900.00 RUB | provider=pr
 ```bash
 ./gradlew run --args="--config config/config.example.json --all --history build/demo/history.json --report build/demo/report.md --format md"
 ```
+Для отчёта в HTML
+```bash
+./gradlew run --args="--config config/config.example.json --all --history build/demo/history.json --report build/demo/report.html --format html"
+```
 ## Аргументы командной строки
 | Аргумент | Назначение |
 |---|---|
@@ -57,7 +61,7 @@ target_price_reached | product=coffee-machine | price=34900.00 RUB | provider=pr
 | `--all` | Проверить все товары в порядке из конфигурации |
 | `--history <file>` | Путь к истории цен. По умолчанию используется `price-history.json` в рабочем каталоге |
 | `--report <file>` | Записать отчёт в файл. При следующей записи файл заменяется |
-| `--format json` или `--format md` | Формат файла отчёта. По умолчанию используется JSON |
+| `--format json` или `--format md` или `--format html` | Формат файла отчёта. По умолчанию используется JSON |
 | `--notify-file <file>` | Дописывать по одной строке на каждое уведомление |
 | `--help` | Вывести справку |
 
