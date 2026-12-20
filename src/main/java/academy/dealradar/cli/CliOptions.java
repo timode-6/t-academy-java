@@ -22,7 +22,7 @@ public final class CliOptions {
     @Option(names = "--report", paramLabel = "<file>")
     private @Nullable Path reportPath;
 
-    @Option(names = "--format", paramLabel = "<format>")
+    @Option(names = "--format", paramLabel = "<format>", description = "Формат отчёта (json, md, html)")
     private ReportFormat format = ReportFormat.JSON;
 
     @Option(names = "--history", paramLabel = "<file>")

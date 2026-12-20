@@ -34,6 +34,7 @@ public final class ReportWriter {
                 switch (format) {
                     case JSON -> toJson(report);
                     case MD -> toMarkdown(report);
+                    case HTML -> HtmlReport.render(report);
                 };
 
         Path absoluteOutput = output.toAbsolutePath();
@@ -63,8 +64,7 @@ public final class ReportWriter {
         StringBuilder markdown = new StringBuilder();
 
         markdown.append("# Deal Radar Report\n\n");
-        markdown.append("**Время формирования:** ").append(report.generatedAt()).append("\n\n");
-
+        markdown.append("**Время запуска:** ").append(report.generatedAt()).append("\n\n");
         for (ProductReport product : report.products()) {
             appendProduct(markdown, product);
         }
