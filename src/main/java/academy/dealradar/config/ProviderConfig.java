@@ -1,5 +1,6 @@
 package academy.dealradar.config;
 
+import academy.dealradar.provider.ProviderAdapters;
 import java.net.URI;
 
 public record ProviderConfig(String id, URI url) {
@@ -8,6 +9,8 @@ public record ProviderConfig(String id, URI url) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("ID провайдера не должен быть пустым");
         }
+
+        ProviderAdapters.require(id);
 
         if (url == null
                 || !url.isAbsolute()

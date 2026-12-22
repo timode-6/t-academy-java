@@ -6,31 +6,29 @@ import academy.dealradar.config.ProviderConfig;
 import academy.dealradar.domain.CheckResult;
 import academy.dealradar.domain.Offer;
 import academy.dealradar.domain.ProviderError;
-import academy.dealradar.provider.ProviderAAdapter;
 import academy.dealradar.provider.ProviderAdapter;
-import academy.dealradar.provider.ProviderBAdapter;
-import academy.dealradar.provider.ProviderCAdapter;
+import academy.dealradar.provider.ProviderAdapters;
 import academy.dealradar.provider.ProviderClient;
 import java.io.IOException;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class PriceChecker {
 
+    private static final Logger LOG = LoggerFactory.getLogger(PriceChecker.class);
+
     private static final int SUCCESS_STATUS_CODE = 200;
     private static final int FIRST_NON_SUCCESS_STATUS_CODE = 300;
-
-    private static final String PROVIDER_A_ID = "provider-a";
-    private static final String PROVIDER_B_ID = "provider-b";
-    private static final String PROVIDER_C_ID = "provider-c";
 
     private static final int TOO_MANY_REQUESTS_STATUS_CODE = 429;
     private static final int FIRST_SERVER_ERROR_STATUS_CODE = 500;
@@ -39,15 +37,21 @@ public final class PriceChecker {
     private static final int MIN_HTTP_STATUS_CODE = 100;
     private static final int MAX_HTTP_STATUS_CODE = 599;
 
-    private static final Map<String, ProviderAdapter> ADAPTERS = Map.of(
-            PROVIDER_A_ID, new ProviderAAdapter(),
-            PROVIDER_B_ID, new ProviderBAdapter(),
-            PROVIDER_C_ID, new ProviderCAdapter());
+    private static final long INITIAL_RETRY_DELAY_MS = 100L;
+    private static final long MAX_RETRY_DELAY_MS = 2000L;
 
+    private final Function<String, ProviderAdapter> adapterResolver;
+    private final Sleeper sleeper;
     private final ProviderClient providerClient;
     private final OfferSelector offerSelector;
 
     public PriceChecker() {
+        this(ProviderAdapters::require, Thread::sleep);
+    }
+
+    PriceChecker(Function<String, ProviderAdapter> adapterResolver, Sleeper sleeper) {
+        this.adapterResolver = adapterResolver;
+        this.sleeper = sleeper;
         this.providerClient = new ProviderClient();
         this.offerSelector = new OfferSelector();
     }
@@ -89,24 +93,26 @@ public final class PriceChecker {
         }
     }
 
+    @SuppressWarnings("checkstyle:IllegalCatch")
     private ProviderOutcome checkProvider(ProviderConfig provider, String productId, Duration timeout, int retryCount)
             throws InterruptedException {
 
-        ProviderAdapter adapter = ADAPTERS.get(provider.id());
-
-        if (adapter == null) {
-            return failure(provider, "Не найден адаптер провайдера", null);
-        }
-
-        HttpResponse<String> response;
-
+        HttpResponse<String> response = null;
         try {
+            ProviderAdapter adapter = adapterResolver.apply(provider.id());
             response = getWithRetry(provider, productId, timeout, retryCount);
-
-        } catch (IOException | IllegalArgumentException exception) {
+            return parseResponse(provider, productId, adapter, response);
+        } catch (IOException exception) {
             return failure(provider, errorReason(exception), null);
+        } catch (RuntimeException exception) {
+            LOG.error("Непредвиденная ошибка при проверке провайдера {}", provider.id(), exception);
+            Integer statusCode = response == null ? null : response.statusCode();
+            return failure(provider, errorReason(exception), statusCode);
         }
+    }
 
+    private static ProviderOutcome parseResponse(
+            ProviderConfig provider, String productId, ProviderAdapter adapter, HttpResponse<String> response) {
         int statusCode = response.statusCode();
 
         if (!isValidHttpStatus(statusCode)) {
@@ -131,6 +137,7 @@ public final class PriceChecker {
             throws IOException, InterruptedException {
 
         int retriesRemaining = retryCount;
+        long delayMs = INITIAL_RETRY_DELAY_MS;
 
         while (true) {
             HttpResponse<String> response = providerClient.get(provider, productId, timeout);
@@ -139,6 +146,8 @@ public final class PriceChecker {
                 return response;
             }
 
+            sleeper.sleep(delayMs);
+            delayMs = Math.min(delayMs * 2, MAX_RETRY_DELAY_MS);
             retriesRemaining--;
         }
     }
@@ -161,8 +170,8 @@ public final class PriceChecker {
                 throw interrupted;
             }
 
-            if (cause instanceof RuntimeException runtimeException) {
-                throw runtimeException;
+            if (cause instanceof Error error) {
+                throw error;
             }
 
             throw new IllegalStateException("Неожиданная ошибка выполнения задачи провайдера", cause);
@@ -172,7 +181,7 @@ public final class PriceChecker {
     private static String errorReason(Exception exception) {
         String message = exception.getMessage();
 
-        return message == null || message.isBlank() ? exception.getClass().getSimpleName() : message;
+        return message == null || message.isBlank() ? exception.getClass().getName() : message;
     }
 
     private static boolean isValidHttpStatus(int statusCode) {
@@ -182,6 +191,11 @@ public final class PriceChecker {
     private static boolean isRetryableStatus(int statusCode) {
         return statusCode == TOO_MANY_REQUESTS_STATUS_CODE
                 || (statusCode >= FIRST_SERVER_ERROR_STATUS_CODE && statusCode <= LAST_SERVER_ERROR_STATUS_CODE);
+    }
+
+    @FunctionalInterface
+    interface Sleeper {
+        void sleep(long delayMs) throws InterruptedException;
     }
 
     private record ProviderOutcome(

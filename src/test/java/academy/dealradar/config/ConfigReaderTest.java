@@ -56,6 +56,16 @@ class ConfigReaderTest {
     }
 
     @Test
+    @DisplayName("Неизвестный ID провайдера отклоняется при чтении конфигурации")
+    void rejectsUnknownProviderId() throws IOException {
+        Path path = writeConfig(VALID_CONFIG.replace("\"provider-a\"", "\"partner-a\""));
+
+        var error = assertThrows(IllegalArgumentException.class, () -> ConfigReader.read(path));
+
+        assertTrue(error.getMessage().contains("partner-a"), error::getMessage);
+    }
+
+    @Test
     @DisplayName("В сообщении об ошибке указана причина, по которой таймаут недопустим")
     void reportsConfigurationValidationReason() throws IOException {
         Path path = writeConfig(String.format(Locale.ROOT, CONFIG_TEMPLATE, 0));
