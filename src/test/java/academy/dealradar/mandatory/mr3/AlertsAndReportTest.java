@@ -165,7 +165,7 @@ class AlertsAndReportTest {
 
         assertEquals(Optional.of(firstPrice), secondHistory.previousBestPrice(PRODUCT_ID, CURRENCY));
 
-        secondHistory.add(new PriceHistoryEntry(PRODUCT_ID, new Money(699_900L, "USD"), SECOND_OBSERVATION, true));
+        secondHistory.add(new PriceHistoryEntry(PRODUCT_ID, new Money(699_900L, "USD"), SECOND_OBSERVATION, false));
 
         secondHistory.add(new PriceHistoryEntry(PRODUCT_ID, new Money(729_000L, CURRENCY), THIRD_OBSERVATION, true));
 
@@ -173,8 +173,7 @@ class AlertsAndReportTest {
 
         PriceHistory restoredHistory = new PriceHistory(historyFile);
 
-        assertEquals(
-                Optional.of(new Money(729_000L, CURRENCY)), restoredHistory.previousBestPrice(PRODUCT_ID, CURRENCY));
+        assertEquals(Optional.of(firstPrice), restoredHistory.previousBestPrice(PRODUCT_ID, CURRENCY));
 
         assertEquals(Optional.of(new Money(699_900L, "USD")), restoredHistory.previousBestPrice(PRODUCT_ID, "USD"));
 
@@ -183,7 +182,7 @@ class AlertsAndReportTest {
         JsonNode persistedEntries = new ObjectMapper().readTree(Files.readString(historyFile, StandardCharsets.UTF_8));
 
         assertEquals(3, persistedEntries.size());
-
+        assertTrue(persistedEntries.get(2).get("degraded").asBoolean());
         assertEquals(
                 739_000L,
                 persistedEntries.get(0).get("bestPrice").get("amountMinor").asLong());

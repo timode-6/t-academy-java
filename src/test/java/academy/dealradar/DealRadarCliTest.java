@@ -3,6 +3,9 @@ package academy.dealradar;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import academy.dealradar.domain.Money;
+import academy.dealradar.history.PriceHistory;
+import academy.dealradar.history.PriceHistoryEntry;
 import academy.dealradar.mock.MockPartnerServer;
 import academy.dealradar.support.CliRunner;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -11,6 +14,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -49,8 +53,8 @@ class DealRadarCliTest {
     private Path tempDir;
 
     @Test
-    @DisplayName("Снижение цены обнаруживается между отдельными запусками CLI")
-    void raisesPriceDropAcrossSeparateRuns() throws IOException {
+    @DisplayName("Возвращение провайдеров не вызывает ложный price_drop")
+    void recoveryDoesNotTriggerPriceDrop() throws IOException {
 
         var server = MockPartnerServer.start(0);
 
@@ -77,7 +81,11 @@ class DealRadarCliTest {
             assertTrue(Files.exists(historyFile));
 
             assertEquals(List.of(FIRST_PRICE), pricesForProduct(historyFile, PRODUCT_HEADPHONES));
-
+            assertTrue(objectMapper
+                    .readTree(historyFile.toFile())
+                    .get(0)
+                    .get("degraded")
+                    .asBoolean());
             Path reportFile = tempDir.resolve("report.json");
 
             CliRunner.Result secondRun = CliRunner.run(
@@ -110,13 +118,7 @@ class DealRadarCliTest {
                     TARGET_PRICE,
                     headphones.get("bestOffer").get("price").get("amountMinor").asLong());
 
-            Set<String> alertTypes = new HashSet<>();
-
-            for (JsonNode alert : headphones.get("alerts")) {
-                alertTypes.add(alert.get("type").asText());
-            }
-
-            assertEquals(Set.of(TARGET_ALERT, DROP_ALERT), alertTypes);
+            assertEquals(Set.of(TARGET_ALERT), alertTypes(headphones));
 
             assertEquals(List.of(FIRST_PRICE, TARGET_PRICE), pricesForProduct(historyFile, PRODUCT_HEADPHONES));
 
@@ -175,6 +177,52 @@ class DealRadarCliTest {
             assertTrue(product.get("alerts").isEmpty());
 
             assertTrue(product.get("bestOffer").isNull());
+
+        } finally {
+            server.stop(STOP_DELAY_SECONDS);
+        }
+    }
+
+    @Test
+    @DisplayName("Снижение цены после полной проверки вызывает оба уведомления")
+    void lowerPriceAfterCompleteCheckTriggersBothAlerts() throws IOException {
+
+        var server = MockPartnerServer.start(0);
+
+        try {
+            int port = server.getAddress().getPort();
+
+            Path config = writeConfig(tempDir.resolve("config.json"), port, Set.of());
+
+            Path historyFile = tempDir.resolve("history.json");
+            Path reportFile = tempDir.resolve("report.json");
+
+            var history = new PriceHistory(historyFile);
+
+            history.add(
+                    new PriceHistoryEntry(PRODUCT_HEADPHONES, new Money(FIRST_PRICE, CURRENCY), Instant.EPOCH, false));
+
+            history.save();
+
+            var run = CliRunner.run(
+                    tempDir,
+                    null,
+                    "--config",
+                    config.toString(),
+                    "--product",
+                    PRODUCT_HEADPHONES,
+                    "--history",
+                    historyFile.toString(),
+                    "--report",
+                    reportFile.toString());
+
+            assertEquals(0, run.exitCode(), run.toString());
+
+            JsonNode products = objectMapper.readTree(reportFile.toFile()).get("products");
+
+            JsonNode headphones = findProduct(products, PRODUCT_HEADPHONES).orElseThrow();
+
+            assertEquals(Set.of(TARGET_ALERT, DROP_ALERT), alertTypes(headphones));
 
         } finally {
             server.stop(STOP_DELAY_SECONDS);
@@ -278,5 +326,15 @@ class DealRadarCliTest {
         }
 
         return url;
+    }
+
+    private static Set<String> alertTypes(JsonNode product) {
+        Set<String> types = new HashSet<>();
+
+        for (JsonNode alert : product.get("alerts")) {
+            types.add(alert.get("type").asText());
+        }
+
+        return types;
     }
 }

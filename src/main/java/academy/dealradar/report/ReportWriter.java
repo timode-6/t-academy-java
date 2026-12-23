@@ -3,11 +3,9 @@ package academy.dealradar.report;
 import academy.dealradar.domain.Alert;
 import academy.dealradar.domain.Offer;
 import academy.dealradar.domain.ProviderError;
+import academy.dealradar.json.JsonMapperFactory;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -15,7 +13,7 @@ import java.nio.file.Path;
 
 public final class ReportWriter {
 
-    private static final ObjectMapper MAPPER = createMapper();
+    private static final ObjectMapper MAPPER = JsonMapperFactory.forReport();
 
     public void write(RunReport report, Path output, ReportFormat format) {
         if (report == null) {
@@ -177,12 +175,5 @@ public final class ReportWriter {
 
     private String escapeCode(String value) {
         return value.replace("`", "\\`");
-    }
-
-    private static ObjectMapper createMapper() {
-        return JsonMapper.builder()
-                .addModule(new JavaTimeModule())
-                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-                .build();
     }
 }

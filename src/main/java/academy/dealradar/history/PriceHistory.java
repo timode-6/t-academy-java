@@ -1,12 +1,9 @@
 package academy.dealradar.history;
 
 import academy.dealradar.domain.Money;
+import academy.dealradar.json.JsonMapperFactory;
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -20,7 +17,7 @@ public final class PriceHistory {
 
     private static final TypeReference<List<PriceHistoryEntry>> HISTORY_TYPE = new TypeReference<>() {};
 
-    private static final ObjectMapper MAPPER = createMapper();
+    private static final ObjectMapper MAPPER = JsonMapperFactory.forHistory();
 
     private final Path file;
     private final List<PriceHistoryEntry> entries;
@@ -47,8 +44,10 @@ public final class PriceHistory {
         for (int i = entries.size() - 1; i >= 0; i--) {
             PriceHistoryEntry entry = entries.get(i);
 
-            if (entry.productId().equals(productId)
+            if (!entry.degraded()
+                    && entry.productId().equals(productId)
                     && entry.bestPrice().currency().equals(currency)) {
+
                 return Optional.of(entry.bestPrice());
             }
         }
@@ -129,18 +128,5 @@ public final class PriceHistory {
         } catch (IOException exception) {
             throw new IllegalStateException("Не удалось загрузить историю цен: " + file, exception);
         }
-    }
-
-    private static ObjectMapper createMapper() {
-        return JsonMapper.builder()
-                .addModule(new JavaTimeModule())
-                .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-                .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-                .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
-                .enable(DeserializationFeature.FAIL_ON_NULL_CREATOR_PROPERTIES)
-                .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
-                .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
-                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-                .build();
     }
 }

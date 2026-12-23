@@ -39,10 +39,6 @@ public final class AlertEvaluator {
             throw new IllegalArgumentException("Результат проверки относится к другому товару");
         }
 
-        if (previousBestPrice.isPresent() && !previousBestPrice.get().currency().equals(currentPrice.currency())) {
-            throw new IllegalArgumentException("Нельзя сравнивать цены в разных валютах");
-        }
-
         List<Alert> alerts = new ArrayList<>();
 
         if (currentPrice.amountMinor() <= product.targetPriceMinor()) {
