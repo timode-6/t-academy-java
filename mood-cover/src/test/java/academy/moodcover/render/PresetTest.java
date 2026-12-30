@@ -1,0 +1,68 @@
+package academy.moodcover.render;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class PresetTest {
+
+    @Test
+    @DisplayName("Каждый пресет содержит аффинные преобразования")
+    void everyPresetHasAffines() {
+        for (Preset preset : Preset.values()) {
+            List<AffineTransform> affines = preset.affines();
+
+            assertNotNull(affines);
+            assertTrue(!affines.isEmpty());
+            assertTrue(affines.size() >= 2);
+        }
+    }
+
+    @Test
+    @DisplayName("Каждый пресет содержит корректные вариации")
+    void everyPresetHasValidVariations() {
+        for (Preset preset : Preset.values()) {
+            List<WeightedVariation> variations = preset.variations();
+
+            assertNotNull(variations);
+            assertTrue(!variations.isEmpty());
+
+            for (WeightedVariation variation : variations) {
+                assertNotNull(variation);
+                assertNotNull(variation.variation());
+                assertTrue(variation.weight() > 0);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Разбирает названия пресетов без учёта регистра")
+    void parsesPresetNames() {
+        assertTrue(Preset.parse("chill") == Preset.CHILL);
+        assertTrue(Preset.parse("ENERGY") == Preset.ENERGY);
+        assertTrue(Preset.parse(" Focus ") == Preset.FOCUS);
+        assertTrue(Preset.parse("party") == Preset.PARTY);
+    }
+
+    @Test
+    @DisplayName("Отклоняет неизвестное название пресета")
+    void rejectsUnknownPreset() {
+        assertThrows(IllegalArgumentException.class, () -> Preset.parse("unknown"));
+    }
+
+    @Test
+    @DisplayName("Отклоняет пустое название пресета")
+    void rejectsBlankPreset() {
+        assertThrows(IllegalArgumentException.class, () -> Preset.parse(" "));
+    }
+
+    @Test
+    @DisplayName("Отклоняет null вместо названия пресета")
+    void rejectsNullPresetName() {
+        assertThrows(IllegalArgumentException.class, () -> Preset.parse(null));
+    }
+}
